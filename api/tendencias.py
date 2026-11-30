@@ -67,12 +67,14 @@ def ler(pagina):
 def diagnostico(status, pagina):
     t = re.search(r'<title[^>]*>(.*?)</title>', pagina, re.S)
     marcas = ['list-container', 'trend-card', 'trend-card__list', 'trend-name', 'trend-link', 'tweet-count', 'data-timestamp', 'data-count', '<ol', 'cf-challenge', 'Just a moment', 'captcha']
-    i = pagina.find('list-container')
+    i = pagina.find('data-timestamp="')
     if i < 0:
         i = pagina.find('<ol')
-    return {'http': status, 'bytes': len(pagina.encode('utf-8')), 'titulo': _texto(t.group(1)) if t else '',
+    j = pagina.find('data-count="')
+    return {'perto_do_volume': pagina[max(0, j - 500): j + 500] if j >= 0 else '',
+            'tags_lista': sorted(set(re.findall(r'<(\w+)[^>]*class="[^"]*list-container[^"]*"', pagina)))[:10],'http': status, 'bytes': len(pagina.encode('utf-8')), 'titulo': _texto(t.group(1)) if t else '',
             'contagens': {m: pagina.count(m) for m in marcas},
-            'amostra': pagina[max(0, i - 200): i + 1800] if i >= 0 else pagina[:1500]}
+            'amostra': pagina[max(0, i - 500): i + 900] if i >= 0 else pagina[:1500]}
 
 
 class handler(BaseHTTPRequestHandler):

@@ -2,6 +2,7 @@
 
 GET /api/tendencias          -> fotografias por horário, cada uma com até 50 assuntos
 GET /api/tendencias?diag=1   -> diagnóstico da página (para conferir se o HTML mudou)
+GET /api/tendencias?resumo=1 -> versão curta, para conferência
 Cada chamada faz UMA leitura da página. O nome do assunto e o volume ("312K") vêm
 separados; o volume nunca entra no nome.
 """
@@ -84,6 +85,8 @@ class handler(BaseHTTPRequestHandler):
                 corpo = diagnostico(status, pagina)
             else:
                 blocos = ler(pagina)
+                if q.get('resumo'):      # versão curta, para conferência
+                    blocos = [{'quando': b['quando'], 'itens': len(b['itens']), 'primeiros': b['itens'][:3] if n == 0 else [i['nome'] for i in b['itens'][:2]]} for n, b in enumerate(blocos)]
                 corpo = {'ok': bool(blocos), 'fonte': 'trends24_br', 'leitor': VERSAO, 'coletado_em': datetime.now(timezone.utc).isoformat(),
                          'http': status, 'fotografias': len(blocos), 'blocos': blocos}
                 if not blocos:

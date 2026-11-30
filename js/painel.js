@@ -1,7 +1,7 @@
 // Radar X — painel de controle. Edita o estado da sala, envia ao programa em tempo
 // real (canal) e guarda no Supabase. Entra pelo link secreto: ?painel=<chave do painel>.
 import { criarCanal } from './sinal.js';
-import { QUADROS, completar, aplicarQuadro, porcentagens, criarSala, abrirPainel, gravarEstado, gravarMidia, reduzirImagem, buscarTweet, buscarNoticias } from './estado.js';
+import { QUADROS, completar, aplicarQuadro, porcentagens, criarSala, abrirPainel, gravarEstado, gravarMidia, reduzirImagem, buscarTweet, buscarNoticias, buscarTendencias, gravarFotos } from './estado.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -41,7 +41,7 @@ function preencher() {
   });
   document.querySelectorAll('[data-lista]').forEach((el) => { if (document.activeElement !== el) el.value = (ler(el.dataset.lista) || []).join('\n'); });
   document.querySelectorAll('#quadros button').forEach((b) => b.classList.toggle('ativo', b.dataset.q === E.quadro));
-  for (const [id, chave, nome] of [['qEnquete', 'enquete', 'Enquete'], ['qTweet', 'tweet', 'Tweet']]) {
+  for (const [id, chave, nome] of [['qEnquete', 'enquete', 'Enquete'], ['qTweet', 'tweet', 'Tweet'], ['qAssuntos', 'assuntos', 'Assuntos']]) {
     $(id).textContent = E.mostra[chave] ? `${nome} no ar — tirar` : `Mostrar ${nome.toLowerCase()}`; $(id).classList.toggle('noar', !!E.mostra[chave]);
   }
   desenharOpcoes();
@@ -50,7 +50,7 @@ function preencher() {
 // ---------------- Enviar e salvar ----------------
 let tEnvio = 0, tSalvar = 0, salvando = false, pendente = false;
 function mudou() {
-  for (const [id, chave, nome] of [['qEnquete', 'enquete', 'Enquete'], ['qTweet', 'tweet', 'Tweet']]) { $(id).textContent = E.mostra[chave] ? `${nome} no ar — tirar` : `Mostrar ${nome.toLowerCase()}`; $(id).classList.toggle('noar', !!E.mostra[chave]); }
+  for (const [id, chave, nome] of [['qEnquete', 'enquete', 'Enquete'], ['qTweet', 'tweet', 'Tweet'], ['qAssuntos', 'assuntos', 'Assuntos']]) { $(id).textContent = E.mostra[chave] ? `${nome} no ar — tirar` : `Mostrar ${nome.toLowerCase()}`; $(id).classList.toggle('noar', !!E.mostra[chave]); }
   clearTimeout(tEnvio); tEnvio = setTimeout(() => canal && canal.enviar({ t: 'estado', e: E }), 70);
   clearTimeout(tSalvar); tSalvar = setTimeout(salvarJa, 700);
   chip('cSalvo', 'Salvando…', '');
@@ -177,6 +177,62 @@ function ligarServidor() {
   };
 }
 
+// ---------------- Tendências do X ----------------
+function ligarTendencias() {
+  let dados = null;
+  const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }) : '—');
+  const MV = (i) => (i.tipo === 'novo' ? 'NOVO' : i.tipo === 'sobe' ? '▲' + i.delta : i.tipo === 'desce' ? '▼' + Math.abs(i.delta) : '=');
+  function desenhar(antiga) {
+    if (!dados) return;
+    const r = dados.resumo || {};
+    $('tdResumo').innerHTML = [['Entradas', r.entradas], ['Saídas', r.saidas], ['Subidas', r.subidas], ['Quedas', r.quedas], ['Estáveis', r.estaveis]].map(([n, v]) => `<span class="chip">${n}: ${v ?? 0}</span>`).join('') + (antiga ? '<span class="chip ruim">captura antiga</span>' : '');
+    const cx = $('tdLista'); cx.innerHTML = '';
+    dados.atual.itens.forEach((i, n) => {
+      const d = document.createElement('div'); d.className = 'td';
+      d.innerHTML = `<input type="checkbox" data-n="${n}" ${n < 5 ? 'checked' : ''} aria-label="Mostrar na tela"><b>${i.pos}</b><span class="mv ${i.tipo}">${MV(i)}</span><span class="nm"></span><small></small><a target="_blank" rel="noopener">ver no X</a><button class="sec mini" data-tarja="${n}">tarja</button>`;
+      d.querySelector('.nm').textContent = i.nome;
+      d.querySelector('small').textContent = [i.volume_rotulo, i.persistencia > 1 ? i.persistencia + ' fotos' : ''].filter(Boolean).join(' · ');
+      d.querySelector('a').href = 'https://x.com/search?q=' + encodeURIComponent(i.nome) + '&f=live';
+      cx.appendChild(d);
+    });
+    $('tdTela').hidden = false; $('tdAjustes').hidden = false;
+  }
+  try { dados = JSON.parse(localStorage.getItem('rx.tendencias') || 'null'); } catch (e) {}
+  if (dados) { desenhar(true); $('tdMsg').textContent = `Última captura guardada neste aparelho: fotografia das ${hora(dados.atual.quando)}. Toque em ATUALIZAR AGORA para ler de novo.`; }
+
+  $('tdAtualizar').onclick = async () => {
+    $('tdAtualizar').disabled = true; $('tdMsg').textContent = 'Lendo o Trends24…';
+    try {
+      const r = await buscarTendencias();
+      if (!r.ok) throw new Error(r.erro || 'sem resposta');
+      dados = { atual: r.atual, anterior: r.anterior, resumo: r.resumo, saidas: r.saidas, coletado_em: r.coletado_em };
+      try { localStorage.setItem('rx.tendencias', JSON.stringify(dados)); } catch (e) {}
+      desenhar(false);
+      $('tdMsg').textContent = `Fotografia das ${hora(r.atual.quando)}, comparada com a das ${hora(r.anterior && r.anterior.quando)} (horário de Brasília). ${r.fotografias} fotografias lidas.`;
+      gravarFotos(chavePainel, r).then((g) => { $('tdMsg').textContent += ` Histórico: ${g.novas} nova(s), ${g.no_historico} guardadas.`; })
+        .catch((e) => { $('tdMsg').textContent += ' Não guardei no histórico: ' + String(e.message || e).slice(0, 60); });
+    } catch (e) {
+      $('tdMsg').textContent = 'A coleta falhou: ' + String(e.message || e) + (dados ? ' Abaixo continua a última captura válida, que é antiga.' : '');
+      if (dados) desenhar(true);
+      gravarFotos(chavePainel, null, String(e.message || e)).catch(() => {});
+    }
+    $('tdAtualizar').disabled = false;
+  };
+  $('tdTela').onclick = () => {
+    const sel = [...$('tdLista').querySelectorAll('input:checked')].map((c) => dados.atual.itens[+c.dataset.n]).filter(Boolean).slice(0, 8);
+    if (!sel.length) return;
+    E.assuntos.itens = sel.map((i) => ({ nome: i.nome, tipo: i.tipo })); E.mostra.assuntos = true; preencher(); mudou();
+  };
+  $('tdLista').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-tarja]'); if (!b) return;
+    E.tarja.titulo = dados.atual.itens[+b.dataset.tarja].nome; E.mostra.tarja = true; preencher(); mudou();
+  });
+  $('qAssuntos').onclick = () => {
+    if (!E.assuntos.itens.length) { $('tdMsg').textContent = 'Toque em ATUALIZAR AGORA e depois em “Mostrar os marcados na tela”.'; return; }
+    E.mostra.assuntos = !E.mostra.assuntos; preencher(); mudou();
+  };
+}
+
 // ---------------- Estado do programa (vem pelo canal) ----------------
 let vistoEm = 0, somLigado = false;
 function aoCanal(m) {
@@ -204,7 +260,7 @@ function iniciar() {
   document.querySelectorAll('[data-lista]').forEach((el) => el.addEventListener('input', () => {
     por(el.dataset.lista, el.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 20)); mudou();
   }));
-  ligarEnquete(); ligarMidias(); ligarServidor(); preencher();
+  ligarEnquete(); ligarMidias(); ligarServidor(); ligarTendencias(); preencher();
 
   const u = (arq, mais) => { const x = new URL(arq, location.href); x.search = '?sala=' + chave + extra + (mais || ''); return x.href; };
   $('lPrograma').textContent = u('programa.html'); $('lCamera').textContent = u('camera.html');

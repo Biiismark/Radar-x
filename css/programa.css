@@ -138,6 +138,21 @@ body.previa { background: transparent; }
 .enq-clara .enq-trilho span { left: 0; right: 80px; line-height: 34px; font-weight: 500; font-size: 27px; }
 .enq-clara .enq-total { color: #46557a; }
 
+/* ================= Assuntos do momento (tendências do X) ================= */
+.g-assuntos { position: absolute; left: 22px; top: 560px; width: 430px; padding: 0 20px 14px;
+  background: linear-gradient(180deg, rgba(6,34,98,.88), rgba(3,20,66,.92)); border: 2px solid rgba(58,162,255,.85); border-radius: 18px;
+  box-shadow: 0 0 22px rgba(30,130,255,.45), inset 0 0 18px rgba(40,130,255,.18); }
+.as-topo { height: 62px; display: flex; align-items: center; gap: 12px; margin: 0 -20px 6px; padding: 0 20px; font-weight: 700; font-size: 28px; border-bottom: 2px solid rgba(90,170,255,.45); white-space: nowrap; }
+.as-topo svg { width: 36px; height: 36px; color: var(--ciano2); flex: none; }
+.g-assuntos ol { list-style: none; margin: 0; padding: 0; }
+.g-assuntos li { display: flex; align-items: center; gap: 12px; height: 50px; font-size: 27px; font-weight: 500; border-bottom: 1px solid rgba(90,170,255,.18); }
+.g-assuntos li:last-child { border-bottom: 0; }
+.g-assuntos li b { flex: none; width: 34px; font-weight: 900; font-size: 26px; color: var(--ciano2); text-align: center; }
+.g-assuntos li span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-assuntos li i { flex: none; font-style: normal; font-weight: 700; font-size: 20px; padding: 3px 9px; border-radius: 8px; }
+.g-assuntos li i.sobe { color: #7dffb8; } .g-assuntos li i.desce { color: #ff9c9c; } .g-assuntos li i.igual { color: #9db4d8; }
+.g-assuntos li i.novo { background: #ffc928; color: #2a1b00; font-size: 17px; letter-spacing: .5px; }
+
 /* ================= Pilha de baixo (cresce de baixo para cima) ================= */
 .pilha { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; }
 .aba { display: inline-flex; align-items: center; gap: 14px; height: 58px; padding: 0 26px 0 20px; white-space: nowrap; max-width: 900px;

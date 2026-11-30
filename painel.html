@@ -16,6 +16,11 @@
   .chip.ok { background:#0d5a3a; color:#b9f5d2; } .chip.ruim { background:#6a2222; color:#ffd0d0; }
   #rapido { display:flex; gap:8px; width:100%; } #rapido button { flex:1; }
   button.noar { background:#0d7a4d; }
+  .td { display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid #12357c; font-size:14px; }
+  .td b { width:24px; text-align:right; color:var(--ciano); } .td .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .td .mv { width:46px; font-weight:700; font-size:12.5px; } .td .sobe { color:#7dffb8; } .td .desce { color:#ff9c9c; } .td .novo { color:#ffc928; } .td .igual { color:var(--fraco); }
+  .td small { color:var(--fraco); white-space:nowrap; } .td a { color:#8fc3ff; font-size:13px; white-space:nowrap; } .td input { margin:0; }
+  #tdResumo { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
   #ntLista label { display:flex; gap:8px; align-items:flex-start; color:var(--texto); font-size:14px; margin-top:8px; } #ntLista small { color:var(--fraco); }
   #corpo { display:flex; gap:18px; align-items:flex-start; max-width:1200px; margin:0 auto; padding:14px; }
   #controles { flex:1; min-width:0; max-width:640px; }
@@ -63,7 +68,7 @@
     <span class="chip" id="cPrograma">Programa: —</span>
     <span class="chip" id="cCamera">Câmera: —</span>
     <span class="chip" id="cSalvo">—</span>
-    <div id="rapido"><button id="qEnquete" class="sec mini">Enquete</button><button id="qTweet" class="sec mini">Tweet</button></div>
+    <div id="rapido"><button id="qEnquete" class="sec mini">Enquete</button><button id="qTweet" class="sec mini">Tweet</button><button id="qAssuntos" class="sec mini">Assuntos</button></div>
   </div>
   <div id="corpo">
     <div id="controles">
@@ -71,6 +76,17 @@
       <details open><summary>Quadros prontos</summary><div class="dentro">
         <div class="grade" id="quadros"></div>
         <p class="nota">Cada quadro reproduz uma das imagens de referência. Depois ajuste o que quiser abaixo.</p>
+      </div></details>
+
+      <details open><summary>Tendências do X</summary><div class="dentro">
+        <div class="fila"><button id="tdAtualizar">ATUALIZAR AGORA</button><button class="sec" id="tdTela" hidden>Mostrar os marcados na tela</button></div>
+        <p class="nota" id="tdMsg">Lê os assuntos mais comentados do X no Brasil (Trends24) só quando você toca no botão, e compara com a fotografia anterior.</p>
+        <div id="tdResumo"></div>
+        <div id="tdLista"></div>
+        <div id="tdAjustes" hidden>
+          <div class="grade"><label style="margin:0">Título do quadro<input type="text" data-c="assuntos.titulo" maxlength="26"></label><label style="margin:0">Altura na tela<input type="range" data-c="assuntos.y" min="180" max="1200" step="10"></label></div>
+          <p class="nota">▲ subiu, ▼ caiu, NOVO entrou no ranking. Sair do Top 50 só quer dizer que o assunto não apareceu nesta fotografia, não que sumiu do X. “ver no X” abre a busca para você escolher um tweet e copiar o link.</p>
+        </div>
       </div></details>
 
       <details open><summary>Elementos na tela</summary><div class="dentro"><div class="grade">

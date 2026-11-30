@@ -45,7 +45,7 @@ function desenharEstado() {
     m.tarja ? '' : 'sem-tarja', m.rodape ? '' : 'sem-rodape', m.noticia && m.rodape ? 'com-noticia' : '', baixo ? '' : 'sem-base',
     imgTweet ? 'com-imagem' : '', midiaUrl.marca ? 'tem-marca' : '', String(e.nome.sub || '').trim() ? '' : 'sem-sub'].filter(Boolean).join(' ');
   G.querySelectorAll('[data-el]').forEach((el) => {
-    const mostrar = !!m[el.dataset.el] && !(el.dataset.el === 'espectadores' && !String(e.publico || '').trim());
+    const mostrar = !!m[el.dataset.el] && !(el.dataset.el === 'espectadores' && !String(e.publico || '').trim()) && !(el.dataset.el === 'assuntos' && !e.assuntos.itens.length);
     if (el.classList.contains('oculto') === mostrar) el.classList.toggle('oculto', !mostrar);
   });
   // cabeçalho
@@ -69,6 +69,12 @@ function desenharEstado() {
   texto('enqPergunta', e.enquete.pergunta);
   texto('enqTotal', e.enquete.total ? `${total.toLocaleString('pt-BR')} ${total === 1 ? 'voto' : 'votos'}${e.enquete.aberta ? '' : ' · encerrada'}` : (e.enquete.aberta ? '' : 'Encerrada'));
   $('enquete').style.top = limitar(+e.enquete.y || 200, 150, 900) + 'px';
+  // assuntos do momento
+  texto('asTitulo', e.assuntos.titulo);
+  const SETA = { sobe: '▲', desce: '▼', igual: '=', novo: 'NOVO' };
+  const asHtml = e.assuntos.itens.slice(0, 8).map((a, i) => `<li><b>${i + 1}</b><span>${esc(a.nome)}</span><i class="${SETA[a.tipo] ? a.tipo : 'igual'}">${SETA[a.tipo] || '='}</i></li>`).join('');
+  if ($('asLista').innerHTML !== asHtml) $('asLista').innerHTML = asHtml;
+  $('assuntos').style.top = limitar(+e.assuntos.y || 560, 180, 1200) + 'px';
   // tweet
   const t = e.tweet;
   texto('twAba', t.aba); texto('twMinuto', t.minuto); texto('twMinutoTexto', t.minutoTexto);

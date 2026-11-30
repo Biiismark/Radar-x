@@ -28,13 +28,16 @@ programa e câmera do iPhone sem cabo.
 | Painel, quadros e edição ao vivo | Testada em Chromium com câmera simulada; falta o teste no ar |
 | Tweet por link (`api/tweet.py`) | Função testada no ar com um tweet real; falta o teste pelo painel |
 | Manchetes por RSS (`api/noticias.py`) | Função testada no ar (6 veículos); falta o teste pelo painel |
-| Coletor de tendências + histórico | Planejado |
+| Tendências do X (`api/tendencias.py`) + histórico | Coleta testada no ar (24 fotografias, 50 assuntos); falta o teste pelo painel |
 | Enquete com votos do chat | Planejada (hoje os votos são simulados ou digitados) |
 
 ## Funções do servidor (Python no Vercel)
 
 - `GET /api/tweet?url=<link do tweet>` — usa os dados públicos do embed do X (não é a API
   oficial; pode mudar sem aviso) e cai para o oEmbed oficial, que só traz texto e autor.
+- `GET /api/tendencias` — uma leitura do Trends24 por chamada; devolve a fotografia mais nova
+  comparada com a anterior (entradas, saídas, subidas, quedas, persistência) e as
+  fotografias do dia para o histórico (`radarx_fotos`, sem repetir horário).
 - `GET /api/noticias` — lê título, link, veículo e hora dos feeds RSS; não copia matérias.
 
 ## Pastas

@@ -12,7 +12,7 @@ export const PADRAO = {
   v: 3,
   quadro: 'tweet',
   estilo: { cabecalho: 'linha', enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo' },
-  mostra: { cabecalho: true, aovivo: false, espectadores: false, enquete: false, tweet: true, tarja: true, ticker: true, rodape: true, noticia: false },
+  mostra: { cabecalho: true, aovivo: false, espectadores: false, enquete: false, assuntos: false, tweet: true, tarja: true, ticker: true, rodape: true, noticia: false },
   nome: { l1: 'Radar', l2: 'X', lema: 'O assunto do momento, no momento', sub: '' },
   publico: '',
   tarja: { aba: 'INFORMAÇÃO • TENDÊNCIA • DEBATE', titulo: 'Novidades, tendências\ne o que está bombando agora!', sub: 'Fique por dentro de tudo o que acontece na rede.' },
@@ -25,6 +25,7 @@ export const PADRAO = {
     respostas: '324', reposts: '781', curtidas: '4,8 mil',
     link: '', criado: '', avatarUrl: '', imagemUrl: '',
   },
+  assuntos: { titulo: 'Assuntos do momento', itens: [], y: 560 },
   noticia: { rotulo: 'Destaque do Momento', titulo: 'Exemplo de notícia em destaque para o quadro de abertura', fonte: 'Fonte: exemplo' },
   camera: { recorte: 'iphone', borda: 0.22, auto: true, travado: false, tamanho: 0.9, topo: 0.085, horiz: 0 },
   midias: { fundo: 0, tweet_imagem: 0, tweet_avatar: 0, noticia_imagem: 0, marca: 0 },
@@ -167,4 +168,22 @@ export function reduzirImagem(arquivo, larguraMax, alturaMax, cobrir = false, qu
     img.onerror = () => erro(new Error('Não consegui abrir essa imagem.'));
     img.src = URL.createObjectURL(arquivo);
   });
+}
+
+// Tendências do X: uma leitura do Trends24 por chamada (função Python no servidor).
+export async function buscarTendencias() {
+  if (LOCAL) {
+    const nomes = ['Assunto Um', '#HashtagDois', 'Tema Três', 'Quarto Tópico', 'Quinto Nome', 'Sexto Assunto', 'Sétimo'];
+    const tipos = ['sobe', 'novo', 'desce', 'igual', 'sobe', 'desce', 'novo'];
+    const itens = nomes.map((nome, i) => ({ pos: i + 1, nome, volume: i === 0 ? 91527 : null, volume_rotulo: i === 0 ? '92K' : '', link: '', anterior: tipos[i] === 'novo' ? null : i + 2, delta: tipos[i] === 'novo' ? null : tipos[i] === 'sobe' ? 2 : tipos[i] === 'desce' ? -1 : 0, tipo: tipos[i], persistencia: i + 1 }));
+    const agora = new Date().toISOString();
+    return { ok: true, fonte: 'exemplo', leitor: 'local', coletado_em: agora, fotografias: 2, atual: { quando: agora, itens }, anterior: { quando: new Date(Date.now() - 3600000).toISOString() }, resumo: { entradas: 2, saidas: 1, subidas: 2, quedas: 2, estaveis: 1 }, saidas: [{ nome: 'Saiu Daqui', pos: 9 }], blocos: [] };
+  }
+  const r = await fetch('api/tendencias');
+  return r.json();
+}
+// Guarda no histórico só as fotografias que ainda não estavam lá.
+export async function gravarFotos(chavePainel, r, erro = null) {
+  if (LOCAL) return { fotografias: 0, novas: 0, no_historico: 0 };
+  return rpc('radarx_fotos_gravar', { p_chave_painel: chavePainel, p_fonte: (r && r.fonte) || 'trends24_br', p_leitor: (r && r.leitor) || '', p_blocos: (r && r.blocos) || [], p_erro: erro });
 }

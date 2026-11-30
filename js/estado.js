@@ -9,11 +9,11 @@ export const LOCAL = params.get('sinal') === 'local' || !(CFG.supabaseUrl && CFG
 export const MIDIAS = ['fundo', 'tweet_imagem', 'tweet_avatar', 'noticia_imagem', 'marca'];
 
 export const PADRAO = {
-  v: 2,
+  v: 3,
   quadro: 'tweet',
-  estilo: { cabecalho: 'esq', enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo' },
-  mostra: { cabecalho: true, aovivo: true, espectadores: false, enquete: true, tweet: true, tarja: true, ticker: true, rodape: true, noticia: false },
-  nome: { l1: 'Nome do', l2: 'Programa', lema: 'Informação em tempo real', sub: 'Ao Vivo' },
+  estilo: { cabecalho: 'linha', enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo' },
+  mostra: { cabecalho: true, aovivo: false, espectadores: false, enquete: false, tweet: true, tarja: true, ticker: true, rodape: true, noticia: false },
+  nome: { l1: 'Radar', l2: 'X', lema: 'O assunto do momento, no momento', sub: '' },
   publico: '',
   tarja: { aba: 'INFORMAÇÃO • TENDÊNCIA • DEBATE', titulo: 'Novidades, tendências\ne o que está bombando agora!', sub: 'Fique por dentro de tudo o que acontece na rede.' },
   ticker: { rotulo: 'ÚLTIMAS NOTÍCIAS:', itens: ['Exemplo de manchete curta para o ticker', 'Segunda manchete de exemplo passa em seguida', 'Edite estas manchetes no painel'] },
@@ -21,8 +21,9 @@ export const PADRAO = {
   tweet: {
     aba: 'Destaque do Momento', minuto: 'Minuto', minutoTexto: 'O assunto que está movimentando a rede',
     nome: 'Marina Lopes', usuario: '@marinalopes', tempo: '2 min', verificado: true,
-    texto: 'Exemplo de publicação. Edite este cartão no painel; na etapa do tweet por link ele mostra o post real, inteiro. 💙',
+    texto: 'Exemplo de publicação. Cole o link de um tweet no painel e este cartão mostra o post real, inteiro. 💙',
     respostas: '324', reposts: '781', curtidas: '4,8 mil',
+    link: '', criado: '', avatarUrl: '', imagemUrl: '',
   },
   noticia: { rotulo: 'Destaque do Momento', titulo: 'Exemplo de notícia em destaque para o quadro de abertura', fonte: 'Fonte: exemplo' },
   camera: { recorte: 'iphone', borda: 0.22, auto: true, travado: false, tamanho: 0.9, topo: 0.085, horiz: 0 },
@@ -32,11 +33,11 @@ export const PADRAO = {
 
 // Quadros prontos, um para cada imagem de referência.
 export const QUADROS = {
-  abertura: { nome: 'Abertura', estilo: { cabecalho: 'dir', enquete: 'clara', tarja: 'faixa', rodape: 'lema' }, mostra: { enquete: true, tweet: false, tarja: true, ticker: true, rodape: true, noticia: true }, enqueteY: 420 },
-  destaque: { nome: 'Destaque', estilo: { cabecalho: 'dir', enquete: 'escura', tweet: 'coluna', rodape: 'lema' }, mostra: { enquete: true, tweet: true, tarja: false, ticker: true, rodape: true, noticia: false }, enqueteY: 360 },
-  tweet: { nome: 'Tweet + tarja', estilo: { cabecalho: 'esq', enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo' }, mostra: { enquete: true, tweet: true, tarja: true, ticker: true, rodape: true, noticia: false }, enqueteY: 200 },
-  minuto: { nome: 'Minuto', estilo: { cabecalho: 'pilula', enquete: 'escura', tweet: 'minuto', rodape: 'globo' }, mostra: { enquete: true, tweet: true, tarja: false, ticker: true, rodape: false, noticia: false }, enqueteY: 210 },
-  camera: { nome: 'Só câmera', estilo: {}, mostra: { enquete: false, tweet: false, tarja: false, ticker: false, rodape: false, noticia: false }, enqueteY: null },
+  abertura: { nome: 'Abertura', estilo: { enquete: 'clara', tarja: 'faixa', rodape: 'lema' }, mostra: { tweet: false, tarja: true, ticker: true, rodape: true, noticia: true }, enqueteY: 420 },
+  destaque: { nome: 'Destaque', estilo: { enquete: 'escura', tweet: 'coluna', rodape: 'lema' }, mostra: { tweet: true, tarja: false, ticker: true, rodape: true, noticia: false }, enqueteY: 360 },
+  tweet: { nome: 'Tweet + tarja', estilo: { enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo' }, mostra: { tweet: true, tarja: true, ticker: true, rodape: true, noticia: false }, enqueteY: 200 },
+  minuto: { nome: 'Minuto', estilo: { enquete: 'escura', tweet: 'minuto', rodape: 'globo' }, mostra: { tweet: true, tarja: false, ticker: true, rodape: false, noticia: false }, enqueteY: 210 },
+  camera: { nome: 'Só câmera', estilo: {}, mostra: { tweet: false, tarja: false, ticker: false, rodape: false, noticia: false }, enqueteY: null },
 };
 
 export const clonar = (o) => JSON.parse(JSON.stringify(o));
@@ -50,7 +51,37 @@ function fundir(base, extra) {
   return extra === undefined || extra === null ? base : extra;
 }
 // Completa um estado vindo do banco com os campos padrão que faltarem.
-export function completar(e) { return fundir(clonar(PADRAO), e && typeof e === 'object' ? e : {}); }
+export function completar(e) {
+  const r = fundir(clonar(PADRAO), e && typeof e === 'object' ? e : {});
+  if (e && e.v && e.v < 3) {      // salas criadas antes da versão 3: aplica o novo padrão de marca
+    r.v = 3; r.estilo.cabecalho = 'linha'; r.mostra.aovivo = false; r.mostra.enquete = false;
+    r.nome = { ...PADRAO.nome };
+  }
+  return r;
+}
+
+// "há quanto tempo" no formato curto usado no cartão: 45 s, 12 min, 3 h, 5 d, ou a data.
+export function tempoRelativo(iso, agora = Date.now()) {
+  const t = Date.parse(iso); if (!t) return '';
+  const s = Math.max(0, (agora - t) / 1000);
+  if (s < 60) return Math.floor(s) + ' s';
+  if (s < 3600) return Math.floor(s / 60) + ' min';
+  if (s < 86400) return Math.floor(s / 3600) + ' h';
+  if (s < 7 * 86400) return Math.floor(s / 86400) + ' d';
+  return new Date(t).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date(agora).getFullYear() ? undefined : 'numeric' });
+}
+
+// ---------------- Funções do servidor (Python no Vercel) ----------------
+export async function buscarTweet(link) {
+  if (LOCAL) return { ok: true, fonte: 'exemplo', tweet: { id: '1', link, nome: 'Conta de Exemplo', usuario: '@exemplo', verificado: true, avatar: '', texto: 'Tweet de exemplo do modo local, lido a partir do link colado.', criado: new Date(Date.now() - 7200000).toISOString(), respostas: '12', reposts: '34', curtidas: '5,6 mil', imagem: '', video: false } };
+  const r = await fetch('api/tweet?url=' + encodeURIComponent(link));
+  return r.json();
+}
+export async function buscarNoticias() {
+  if (LOCAL) return { ok: true, fontes: [], noticias: [1, 2, 3, 4].map((n) => ({ titulo: 'Manchete de exemplo número ' + n, fonte: 'Exemplo', link: '', publicado: new Date().toISOString() })) };
+  const r = await fetch('api/noticias');
+  return r.json();
+}
 
 export function aplicarQuadro(e, id) {
   const q = QUADROS[id]; if (!q) return e;

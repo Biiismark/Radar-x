@@ -14,6 +14,9 @@
   #topo h1 { font-size:17px; margin:0 6px 0 0; }
   .chip { font-size:12px; padding:4px 9px; border-radius:20px; background:#12357c; color:#cfe0ff; white-space:nowrap; }
   .chip.ok { background:#0d5a3a; color:#b9f5d2; } .chip.ruim { background:#6a2222; color:#ffd0d0; }
+  #rapido { display:flex; gap:8px; width:100%; } #rapido button { flex:1; }
+  button.noar { background:#0d7a4d; }
+  #ntLista label { display:flex; gap:8px; align-items:flex-start; color:var(--texto); font-size:14px; margin-top:8px; } #ntLista small { color:var(--fraco); }
   #corpo { display:flex; gap:18px; align-items:flex-start; max-width:1200px; margin:0 auto; padding:14px; }
   #controles { flex:1; min-width:0; max-width:640px; }
   #previa { display:none; position:sticky; top:66px; flex:none; width:360px; }
@@ -60,6 +63,7 @@
     <span class="chip" id="cPrograma">Programa: —</span>
     <span class="chip" id="cCamera">Câmera: —</span>
     <span class="chip" id="cSalvo">—</span>
+    <div id="rapido"><button id="qEnquete" class="sec mini">Enquete</button><button id="qTweet" class="sec mini">Tweet</button></div>
   </div>
   <div id="corpo">
     <div id="controles">
@@ -88,10 +92,13 @@
         <label class="linha"><input type="checkbox" data-c="enquete.total"> Mostrar total de votos</label>
         <label>Estilo<select data-c="estilo.enquete"><option value="escura">Escura</option><option value="clara">Clara</option></select></label>
         <label>Altura na tela<input type="range" data-c="enquete.y" min="150" max="900" step="5"></label>
-        <p class="nota">Por enquanto os votos são simulados ou digitados. Os votos do chat entram na etapa 5.</p>
+        <p class="nota">A enquete só aparece quando você toca em “Enquete” no topo. Por enquanto os votos são simulados ou digitados; os do chat entram depois.</p>
       </div></details>
 
-      <details><summary>Cartão de tweet</summary><div class="dentro">
+      <details open><summary>Cartão de tweet</summary><div class="dentro">
+        <label>Link do tweet<input type="text" id="twLink" inputmode="url" autocomplete="off" placeholder="https://x.com/usuario/status/…"></label>
+        <div class="fila"><button id="twBuscar">Buscar e colocar na tela</button></div>
+        <p class="nota" id="twMsg">Cole o link e o cartão mostra o tweet inteiro: autor, texto, imagem e números.</p>
         <label>Estilo<select data-c="estilo.tweet"><option value="coluna">Com coluna azul e aba</option><option value="minuto">Faixa “Minuto”</option></select></label>
         <label>Texto da aba<input type="text" data-c="tweet.aba" maxlength="40"></label>
         <div class="grade"><label style="margin:0">Faixa: rótulo<input type="text" data-c="tweet.minuto" maxlength="24"></label><label style="margin:0">Faixa: texto<input type="text" data-c="tweet.minutoTexto" maxlength="70"></label></div>
@@ -102,7 +109,7 @@
         <label>Imagem do tweet<input type="file" accept="image/*" data-midia="tweet_imagem" data-w="1000" data-h="700"></label>
         <label>Foto do perfil<input type="file" accept="image/*" data-midia="tweet_avatar" data-w="200" data-h="200" data-cobrir="1"></label>
         <div class="fila"><button class="sec mini" data-rm="tweet_imagem">Tirar imagem</button><button class="sec mini" data-rm="tweet_avatar">Tirar foto do perfil</button></div>
-        <p class="nota">Na etapa 4 você cola o link e o sistema preenche estes campos sozinho.</p>
+        <p class="nota">Os campos acima são preenchidos pelo link; você pode ajustá-los à mão.</p>
       </div></details>
 
       <details><summary>Tarja</summary><div class="dentro">
@@ -115,6 +122,9 @@
       <details><summary>Ticker</summary><div class="dentro">
         <label>Rótulo<input type="text" data-c="ticker.rotulo" maxlength="26"></label>
         <label>Manchetes (uma por linha)<textarea data-lista="ticker.itens" rows="5"></textarea></label>
+        <div class="fila"><button id="ntBuscar">Buscar notícias agora</button><button class="sec" id="ntUsar" hidden>Usar as marcadas no ticker</button></div>
+        <p class="nota" id="ntMsg">Lê as manchetes mais recentes de G1, Folha, Agência Brasil, CNN Brasil, BBC Brasil e Poder360. Você escolhe quais vão ao ar.</p>
+        <div id="ntLista"></div>
       </div></details>
 
       <details><summary>Cartão de notícia</summary><div class="dentro">
@@ -128,8 +138,8 @@
 
       <details><summary>Nome e marca do programa</summary><div class="dentro">
         <div class="grade"><label style="margin:0">Nome — linha 1<input type="text" data-c="nome.l1" maxlength="24"></label><label style="margin:0">Nome — linha 2<input type="text" data-c="nome.l2" maxlength="16"></label></div>
-        <div class="grade"><label style="margin:0">Texto “Ao Vivo”<input type="text" data-c="nome.sub" maxlength="14"></label><label style="margin:0">Lema<input type="text" data-c="nome.lema" maxlength="40"></label></div>
-        <label>Cabeçalho<select data-c="estilo.cabecalho"><option value="esq">Marca à esquerda, AO VIVO à direita</option><option value="dir">AO VIVO à esquerda, marca à direita</option><option value="pilula">Marca à esquerda com pílula “Ao Vivo”</option></select></label>
+        <div class="grade"><label style="margin:0">Texto extra (opcional)<input type="text" data-c="nome.sub" maxlength="14"></label><label style="margin:0">Lema<input type="text" data-c="nome.lema" maxlength="40"></label></div>
+        <label>Cabeçalho<select data-c="estilo.cabecalho"><option value="linha">Marca e nome em uma linha</option><option value="esq">Marca à esquerda, AO VIVO à direita</option><option value="dir">AO VIVO à esquerda, marca à direita</option><option value="pilula">Marca à esquerda com pílula “Ao Vivo”</option></select></label>
         <label>Rodapé<select data-c="estilo.rodape"><option value="globo">Só o globo</option><option value="lema">Globo com lema</option></select></label>
         <label>Marca do programa (PNG com fundo transparente)<input type="file" accept="image/png,image/svg+xml,image/webp" data-midia="marca" data-w="400" data-h="400" data-png="1"></label>
         <div class="fila"><button class="sec mini" data-rm="marca">Voltar à marca padrão</button></div>

@@ -2,7 +2,7 @@
 // (vinda da câmera do iPhone) e os gráficos. Não tem controles próprios: tudo vem do
 // estado da sala, lido do Supabase e atualizado em tempo real pelo canal.
 import { lerSala, conectarComoPrograma, criarCanal, tipoDeSinal } from './sinal.js';
-import { PADRAO, completar, clonar, lerEstado, lerMidia, porcentagens, MIDIAS } from './estado.js';
+import { PADRAO, completar, clonar, lerEstado, lerMidia, porcentagens, tempoRelativo, MIDIAS } from './estado.js';
 
 const CFG = window.RADARX || {};
 const $ = (id) => document.getElementById(id);
@@ -40,9 +40,10 @@ function iniciais(nome) { return String(nome || '?').trim().split(/\s+/).slice(0
 function desenharEstado() {
   const e = E, m = e.mostra;
   const baixo = m.tweet || m.tarja || m.ticker || m.rodape;
+  const imgTweet = e.tweet.imagemUrl || midiaUrl.tweet_imagem || '', avTweet = e.tweet.avatarUrl || midiaUrl.tweet_avatar || '';
   G.className = [`cab-${e.estilo.cabecalho}`, `enq-${e.estilo.enquete}`, `tw-${e.estilo.tweet}`, `tj-${e.estilo.tarja}`, `rod-${e.estilo.rodape}`,
     m.tarja ? '' : 'sem-tarja', m.rodape ? '' : 'sem-rodape', m.noticia && m.rodape ? 'com-noticia' : '', baixo ? '' : 'sem-base',
-    midiaUrl.tweet_imagem ? 'com-imagem' : '', midiaUrl.marca ? 'tem-marca' : ''].filter(Boolean).join(' ');
+    imgTweet ? 'com-imagem' : '', midiaUrl.marca ? 'tem-marca' : '', String(e.nome.sub || '').trim() ? '' : 'sem-sub'].filter(Boolean).join(' ');
   G.querySelectorAll('[data-el]').forEach((el) => {
     const mostrar = !!m[el.dataset.el] && !(el.dataset.el === 'espectadores' && !String(e.publico || '').trim());
     if (el.classList.contains('oculto') === mostrar) el.classList.toggle('oculto', !mostrar);
@@ -71,14 +72,16 @@ function desenharEstado() {
   // tweet
   const t = e.tweet;
   texto('twAba', t.aba); texto('twMinuto', t.minuto); texto('twMinutoTexto', t.minutoTexto);
-  texto('twNome', t.nome); texto('twUsuario', [t.usuario, t.tempo].filter(Boolean).join(' · '));
+  texto('twNome', t.nome); texto('twUsuario', [t.usuario, t.criado ? tempoRelativo(t.criado) : t.tempo].filter(Boolean).join(' · '));
   $('twSelo').style.display = t.verificado ? '' : 'none';
   texto('twTexto', t.texto); texto('twRespostas', t.respostas); texto('twReposts', t.reposts); texto('twCurtidas', t.curtidas);
-  const n = String(t.texto || '').length, menos = midiaUrl.tweet_imagem ? 3 : 0;
+  const im = $('twImagem');
+  if ((im.getAttribute('src') || '') !== imgTweet) { if (imgTweet) im.src = imgTweet; else im.removeAttribute('src'); }
+  const n = String(t.texto || '').length, menos = imgTweet ? 3 : 0;
   $('twTexto').style.fontSize = ((n <= 120 ? 33 : n <= 190 ? 29.5 : n <= 250 ? 26.5 : 24) - menos) + 'px';
   const av = $('twAvatar');
-  av.style.backgroundImage = midiaUrl.tweet_avatar ? `url(${midiaUrl.tweet_avatar})` : '';
-  texto('twAvatar', midiaUrl.tweet_avatar ? '' : iniciais(t.nome));
+  av.style.backgroundImage = avTweet ? `url("${avTweet}")` : '';
+  texto('twAvatar', avTweet ? '' : iniciais(t.nome));
   // tarja
   texto('tarjaAba', e.tarja.aba); texto('tarjaTitulo', e.tarja.titulo); texto('tarjaSub', e.tarja.sub); texto('tarjaSub2', e.tarja.sub);
   if (m.tarja) caber($('tarjaTitulo'), e.estilo.tarja === 'faixa' ? 52 : 55, 28);
@@ -118,9 +121,8 @@ async function atualizarMidias() {
 function aplicarMidia(nome) {
   const u = midiaUrl[nome];
   if (nome === 'fundo') $('fundo').style.backgroundImage = u ? `url(${u})` : '';
-  else if (nome === 'tweet_imagem') { if (u) $('twImagem').src = u; else $('twImagem').removeAttribute('src'); }
   else if (nome === 'noticia_imagem') { if (u) $('ntImagem').src = u; else $('ntImagem').removeAttribute('src'); }
-  else if (nome === 'marca') document.querySelectorAll('.marca img').forEach((i) => { if (u) i.src = u; else i.removeAttribute('src'); });
+  else if (nome === 'marca') document.querySelectorAll('.cab-marca img').forEach((i) => { if (u) i.src = u; else i.removeAttribute('src'); });
   desenharEstado();
 }
 function receberEstado(novo) {
@@ -268,7 +270,7 @@ function desenhar() {
 // ---------------- Laço da página, medidor e aviso de estado ao painel ----------------
 let ultimo = performance.now(), quadrosPagina = 0, piorQuadro = 0, segundo = performance.now();
 let rtc = { fps: 0, w: 0, h: 0, codec: '', dec: '', hw: null, descartados: 0, perdidos: 0, atraso: 0, msDec: 0 };
-let antes = null, medicao = null, canal = null, ultimoFps = { pagina: 0, video: 0 };
+let antes = null, medicao = null, canal = null, ultimoFps = { pagina: 0, video: 0 }, segundos = 0;
 function laco(agora) {
   const dt = Math.min(0.25, (agora - ultimo) / 1000); ultimo = agora;
   quadrosPagina++; if (dt * 1000 > piorQuadro) piorQuadro = dt * 1000;
@@ -304,6 +306,7 @@ function porSegundo(seg) {
   const fpsPagina = Math.round(quadrosPagina / seg), fpsVideo = Math.round(quadrosVideo / seg), pior = Math.round(piorQuadro);
   quadrosPagina = 0; quadrosVideo = 0; piorQuadro = 0; ultimoFps = { pagina: fpsPagina, video: fpsVideo };
   lerRTC(); avisarPainel();
+  if (++segundos % 30 === 0 && E.tweet.criado) desenharEstado();   // atualiza o "há quanto tempo" do tweet
   const rcSel = E.camera.recorte;
   const L = [`RADAR X · sala ${sala.slice(0, 4)}…`];
   L.push(`Página: ${fpsPagina} quadros/s · pior quadro ${pior} ms`);

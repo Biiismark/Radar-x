@@ -18,7 +18,6 @@ UA = 'Mozilla/5.0 (compatible; RadarX/1.0; leitor de RSS)'
 FEEDS = [
     ('G1', 'https://g1.globo.com/rss/g1/'),
     ('Folha', 'https://feeds.folha.uol.com.br/emcimadahora/rss091.xml'),
-    ('UOL', 'https://rss.uol.com.br/feed/noticias.xml'),
     ('Agência Brasil', 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml'),
     ('CNN Brasil', 'https://www.cnnbrasil.com.br/feed/'),
     ('BBC Brasil', 'https://feeds.bbci.co.uk/portuguese/rss.xml'),
@@ -51,7 +50,10 @@ def _limpo(texto):
     return re.sub(r'\s+', ' ', html.unescape(texto)).strip()
 
 
-def ler_feed(xml_bytes, fonte, limite=15):
+IGNORAR = re.compile(r'^(v[ií]deos?:|ab\d:|assista|ao vivo:|podcast)', re.I)
+
+
+def ler_feed(xml_bytes, fonte, limite=8):
     raiz = ET.fromstring(xml_bytes)
     itens = []
     for no in raiz.iter():
@@ -66,7 +68,7 @@ def ler_feed(xml_bytes, fonte, limite=15):
                 link = (f.text or '').strip() or f.attrib.get('href', '') or link
             elif nome in ('pubdate', 'published', 'updated', 'date') and quando is None:
                 quando = _data(f.text)
-        if titulo:
+        if titulo and not IGNORAR.match(titulo):
             itens.append({'titulo': titulo, 'link': link, 'fonte': fonte, 'publicado': quando.isoformat() if quando else ''})
         if len(itens) >= limite:
             break

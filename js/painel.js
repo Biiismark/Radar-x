@@ -1,7 +1,7 @@
 // Radar X — painel de controle. Edita o estado da sala, envia ao programa em tempo
 // real (canal) e guarda no Supabase. Entra pelo link secreto: ?painel=<chave do painel>.
 import { criarCanal } from './sinal.js';
-import { QUADROS, completar, aplicarQuadro, porcentagens, criarSala, abrirPainel, gravarEstado, gravarMidia, reduzirImagem } from './estado.js';
+import { QUADROS, completar, aplicarQuadro, porcentagens, criarSala, abrirPainel, gravarEstado, gravarMidia, reduzirImagem, buscarTweet, buscarNoticias } from './estado.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -41,12 +41,16 @@ function preencher() {
   });
   document.querySelectorAll('[data-lista]').forEach((el) => { if (document.activeElement !== el) el.value = (ler(el.dataset.lista) || []).join('\n'); });
   document.querySelectorAll('#quadros button').forEach((b) => b.classList.toggle('ativo', b.dataset.q === E.quadro));
+  for (const [id, chave, nome] of [['qEnquete', 'enquete', 'Enquete'], ['qTweet', 'tweet', 'Tweet']]) {
+    $(id).textContent = E.mostra[chave] ? `${nome} no ar — tirar` : `Mostrar ${nome.toLowerCase()}`; $(id).classList.toggle('noar', !!E.mostra[chave]);
+  }
   desenharOpcoes();
 }
 
 // ---------------- Enviar e salvar ----------------
 let tEnvio = 0, tSalvar = 0, salvando = false, pendente = false;
 function mudou() {
+  for (const [id, chave, nome] of [['qEnquete', 'enquete', 'Enquete'], ['qTweet', 'tweet', 'Tweet']]) { $(id).textContent = E.mostra[chave] ? `${nome} no ar — tirar` : `Mostrar ${nome.toLowerCase()}`; $(id).classList.toggle('noar', !!E.mostra[chave]); }
   clearTimeout(tEnvio); tEnvio = setTimeout(() => canal && canal.enviar({ t: 'estado', e: E }), 70);
   clearTimeout(tSalvar); tSalvar = setTimeout(salvarJa, 700);
   chip('cSalvo', 'Salvando…', '');
@@ -113,6 +117,7 @@ function ligarMidias() {
         const png = el.dataset.png === '1';
         const dados = await reduzirImagem(f, +el.dataset.w, +el.dataset.h, el.dataset.cobrir === '1', 0.85, png ? 'image/png' : 'image/jpeg');
         await gravarMidia(chavePainel, nome, dados);
+        if (nome === 'tweet_imagem') E.tweet.imagemUrl = ''; if (nome === 'tweet_avatar') E.tweet.avatarUrl = '';
         E.midias[nome] = Date.now(); mudou();
       } catch (e) { chip('cSalvo', 'Imagem não enviada: ' + String(e.message || e).slice(0, 40), 'ruim'); }
       el.value = '';
@@ -121,10 +126,55 @@ function ligarMidias() {
   document.querySelectorAll('[data-rm]').forEach((b) => {
     b.onclick = async () => {
       const nome = b.dataset.rm;
+      if (nome === 'tweet_imagem') E.tweet.imagemUrl = ''; if (nome === 'tweet_avatar') E.tweet.avatarUrl = '';
       try { await gravarMidia(chavePainel, nome, ''); E.midias[nome] = 0; mudou(); }
       catch (e) { chip('cSalvo', 'Não removeu: ' + String(e.message || e).slice(0, 40), 'ruim'); }
     };
   });
+}
+
+// ---------------- Tweet por link e notícias (funções Python no servidor) ----------------
+function ligarServidor() {
+  $('qEnquete').onclick = () => { E.mostra.enquete = !E.mostra.enquete; preencher(); mudou(); };
+  $('qTweet').onclick = () => { E.mostra.tweet = !E.mostra.tweet; preencher(); mudou(); };
+  const buscar = async () => {
+    const link = $('twLink').value.trim(); if (!link) return;
+    $('twBuscar').disabled = true; $('twMsg').textContent = 'Buscando o tweet…';
+    try {
+      const r = await buscarTweet(link);
+      if (!r.ok) throw new Error(r.erro || 'sem resposta');
+      const t = r.tweet;
+      Object.assign(E.tweet, { nome: t.nome, usuario: t.usuario, verificado: !!t.verificado, texto: t.texto, tempo: '', criado: t.criado || '',
+        respostas: t.respostas || '', reposts: t.reposts || '', curtidas: t.curtidas || '', link: t.link || link, avatarUrl: t.avatar || '', imagemUrl: t.imagem || '' });
+      E.mostra.tweet = true; preencher(); mudou();
+      $('twMsg').textContent = 'Tweet de ' + (t.usuario || t.nome) + ' na tela.' + (t.video ? ' É um vídeo: a tela mostra a capa.' : '') + (r.aviso ? ' ' + r.aviso : '');
+      $('twLink').value = '';
+    } catch (e) { $('twMsg').textContent = String(e.message || e); }
+    $('twBuscar').disabled = false;
+  };
+  $('twBuscar').onclick = buscar;
+  $('twLink').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') buscar(); });
+
+  let noticias = [];
+  $('ntBuscar').onclick = async () => {
+    $('ntBuscar').disabled = true; $('ntMsg').textContent = 'Buscando manchetes…';
+    try {
+      const r = await buscarNoticias(); noticias = r.noticias || [];
+      const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '');
+      $('ntLista').innerHTML = noticias.map((n, i) => `<label><input type="checkbox" data-n="${i}" ${i < 8 ? 'checked' : ''}><span></span></label>`).join('');
+      $('ntLista').querySelectorAll('label').forEach((l, i) => { const sp = l.querySelector('span'); sp.textContent = noticias[i].titulo + ' '; const sm = document.createElement('small'); sm.textContent = `${noticias[i].fonte} · ${hora(noticias[i].publicado)}`; sp.appendChild(sm); });
+      const falhas = (r.fontes || []).filter((f) => f.estado !== 'ok').map((f) => f.fonte);
+      $('ntMsg').textContent = `${noticias.length} manchetes encontradas.` + (falhas.length ? ' Sem resposta de: ' + falhas.join(', ') + '.' : '') + ' Marque as que vão ao ar.';
+      $('ntUsar').hidden = !noticias.length;
+    } catch (e) { $('ntMsg').textContent = 'Não consegui buscar as notícias: ' + (e.message || e); }
+    $('ntBuscar').disabled = false;
+  };
+  $('ntUsar').onclick = () => {
+    const sel = [...$('ntLista').querySelectorAll('input:checked')].map((c) => noticias[+c.dataset.n]).filter(Boolean);
+    if (!sel.length) return;
+    E.ticker.itens = sel.map((n) => `${n.titulo} (${n.fonte})`); E.mostra.ticker = true; preencher(); mudou();
+    $('ntMsg').textContent = `${sel.length} manchetes no ticker.`;
+  };
 }
 
 // ---------------- Estado do programa (vem pelo canal) ----------------
@@ -154,7 +204,7 @@ function iniciar() {
   document.querySelectorAll('[data-lista]').forEach((el) => el.addEventListener('input', () => {
     por(el.dataset.lista, el.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 20)); mudou();
   }));
-  ligarEnquete(); ligarMidias(); preencher();
+  ligarEnquete(); ligarMidias(); ligarServidor(); preencher();
 
   const u = (arq, mais) => { const x = new URL(arq, location.href); x.search = '?sala=' + chave + extra + (mais || ''); return x.href; };
   $('lPrograma').textContent = u('programa.html'); $('lCamera').textContent = u('camera.html');

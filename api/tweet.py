@@ -110,7 +110,7 @@ def pelo_embed(id_):
                 return d, ''
             erro = 'tweet indisponível (apagado, privado ou com restrição)'
         except HTTPError as e:
-            erro = 'embed respondeu HTTP %s' % e.code
+            erro = 'tweet não encontrado (apagado, privado ou link errado)' if e.code == 404 else 'o X respondeu HTTP %s' % e.code
         except Exception as e:  # rede, JSON etc.
             erro = 'embed falhou: %s' % type(e).__name__
     return None, erro

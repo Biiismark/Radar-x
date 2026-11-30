@@ -16,7 +16,7 @@ import re
 
 URL = 'https://trends24.in/brazil/'
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36'
-VERSAO = 'trends24-regex-1'
+VERSAO = 'trends24-regex-2'
 
 
 def baixar():
@@ -40,20 +40,20 @@ def _volume(rotulo):
 def ler(pagina):
     """Devolve a lista de fotografias: {quando (ISO UTC), itens: [{pos, nome, volume, volume_rotulo, link}]}."""
     blocos = []
-    partes = re.split(r'(?=<div[^>]*class="[^"]*list-container)', pagina)
+    partes = re.split(r'''(?=<div[^>]*class=["']?list-container["'\s>])''', pagina)
     for parte in partes[1:]:
-        ts = re.search(r'data-timestamp="([\d.]+)"', parte)
+        ts = re.search(r'''data-timestamp=["']?([\d.]+)''', parte)
         lista = re.search(r'<ol[^>]*>(.*?)</ol>', parte, re.S)
         if not lista:
             continue
         itens = []
         for li in re.findall(r'<li[^>]*>(.*?)</li>', lista.group(1), re.S):
-            a = re.search(r'<a[^>]*href="([^"]*)"[^>]*>(.*?)</a>', li, re.S)
+            a = re.search(r'''<a[^>]*href=["']?([^"'\s>]+)["']?[^>]*>(.*?)</a>''', li, re.S)
             if not a:
                 continue
             nome = _texto(a.group(2))
-            v = re.search(r'class="[^"]*tweet-count[^"]*"[^>]*>(.*?)<', li, re.S)
-            dc = re.search(r'data-count="(\d+)"', li)
+            v = re.search(r'''class=["']?tweet-count["']?[^>]*>(.*?)<''', li, re.S)
+            dc = re.search(r'''data-count=["']?(\d+)''', li)
             rotulo = _texto(v.group(1)) if v else ''
             if nome:
                 itens.append({'pos': len(itens) + 1, 'nome': nome, 'volume': int(dc.group(1)) if dc else _volume(rotulo),

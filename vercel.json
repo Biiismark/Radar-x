@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/**/*.py": { "excludeFiles": "{vendor/**,img/**,css/**,js/**,*.html,*.md}", "maxDuration": 20 }
+  }
+}

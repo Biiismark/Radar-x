@@ -43,7 +43,8 @@ function desenharEstado() {
   const imgTweet = e.tweet.imagemUrl || midiaUrl.tweet_imagem || '', avTweet = e.tweet.avatarUrl || midiaUrl.tweet_avatar || '';
   G.className = [`cab-${e.estilo.cabecalho}`, `enq-${e.estilo.enquete}`, `tw-${e.estilo.tweet}`, `tj-${e.estilo.tarja}`, `rod-${e.estilo.rodape}`,
     m.tarja ? '' : 'sem-tarja', m.rodape ? '' : 'sem-rodape', m.noticia && m.rodape ? 'com-noticia' : '', baixo ? '' : 'sem-base',
-    imgTweet ? 'com-imagem' : '', midiaUrl.marca ? 'tem-marca' : '', String(e.nome.sub || '').trim() ? '' : 'sem-sub'].filter(Boolean).join(' ');
+    imgTweet ? 'com-imagem' : '', midiaUrl.marca ? 'tem-marca' : '', String(e.nome.sub || '').trim() ? '' : 'sem-sub',
+    m.aovivo || (m.espectadores && String(e.publico || '').trim()) ? '' : 'sem-selos'].filter(Boolean).join(' ');
   G.querySelectorAll('[data-el]').forEach((el) => {
     const mostrar = !!m[el.dataset.el] && !(el.dataset.el === 'espectadores' && !String(e.publico || '').trim()) && !(el.dataset.el === 'assuntos' && !e.assuntos.itens.length);
     if (el.classList.contains('oculto') === mostrar) el.classList.toggle('oculto', !mostrar);

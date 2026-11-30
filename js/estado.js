@@ -9,11 +9,11 @@ export const LOCAL = params.get('sinal') === 'local' || !(CFG.supabaseUrl && CFG
 export const MIDIAS = ['fundo', 'tweet_imagem', 'tweet_avatar', 'noticia_imagem', 'marca'];
 
 export const PADRAO = {
-  v: 3,
+  v: 4,
   quadro: 'tweet',
-  estilo: { cabecalho: 'linha', enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo' },
+  estilo: { cabecalho: 'esq', enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo' },
   mostra: { cabecalho: true, aovivo: false, espectadores: false, enquete: false, assuntos: false, tweet: true, tarja: true, ticker: true, rodape: true, noticia: false },
-  nome: { l1: 'Radar', l2: 'X', lema: 'O assunto do momento, no momento', sub: '' },
+  nome: { l1: 'Nome do', l2: 'Programa', lema: 'O assunto do momento, no momento', sub: '' },
   publico: '',
   tarja: { aba: 'INFORMAÇÃO • TENDÊNCIA • DEBATE', titulo: 'Novidades, tendências\ne o que está bombando agora!', sub: 'Fique por dentro de tudo o que acontece na rede.' },
   ticker: { rotulo: 'ÚLTIMAS NOTÍCIAS:', itens: ['Exemplo de manchete curta para o ticker', 'Segunda manchete de exemplo passa em seguida', 'Edite estas manchetes no painel'] },
@@ -54,9 +54,10 @@ function fundir(base, extra) {
 // Completa um estado vindo do banco com os campos padrão que faltarem.
 export function completar(e) {
   const r = fundir(clonar(PADRAO), e && typeof e === 'object' ? e : {});
-  if (e && e.v && e.v < 3) {      // salas criadas antes da versão 3: aplica o novo padrão de marca
-    r.v = 3; r.estilo.cabecalho = 'linha'; r.mostra.aovivo = false; r.mostra.enquete = false;
-    r.nome = { ...PADRAO.nome };
+  if (e && e.v && e.v < 4) {      // salas antigas: cabeçalho no formato do PDF (nome em duas linhas)
+    if (e.v < 3) { r.mostra.aovivo = false; r.mostra.enquete = false; r.nome = { ...PADRAO.nome }; }
+    if (r.nome.l1 === 'Radar' && r.nome.l2 === 'X') { r.nome.l1 = PADRAO.nome.l1; r.nome.l2 = PADRAO.nome.l2; }
+    r.v = 4; r.estilo.cabecalho = 'esq';
   }
   return r;
 }

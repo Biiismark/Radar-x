@@ -78,6 +78,15 @@
         <p class="nota">Cada quadro reproduz uma das imagens de referência. Depois ajuste o que quiser abaixo.</p>
       </div></details>
 
+      <details open><summary>Nome do programa</summary><div class="dentro">
+        <div class="grade"><label style="margin:0">Nome — linha 1<input type="text" data-c="nome.l1" maxlength="24"></label><label style="margin:0">Nome — linha 2<input type="text" data-c="nome.l2" maxlength="16"></label></div>
+        <div class="grade"><label style="margin:0">Texto extra (opcional)<input type="text" data-c="nome.sub" maxlength="14"></label><label style="margin:0">Lema<input type="text" data-c="nome.lema" maxlength="40"></label></div>
+        <label>Cabeçalho<select data-c="estilo.cabecalho"><option value="esq">Nome em duas linhas, marca à esquerda</option><option value="linha">Nome em uma linha</option><option value="dir">AO VIVO à esquerda, marca à direita</option><option value="pilula">Marca à esquerda com pílula “Ao Vivo”</option></select></label>
+        <label>Rodapé<select data-c="estilo.rodape"><option value="globo">Só o globo</option><option value="lema">Globo com lema</option></select></label>
+        <label>Marca do programa (PNG com fundo transparente)<input type="file" accept="image/png,image/svg+xml,image/webp" data-midia="marca" data-w="400" data-h="400" data-png="1"></label>
+        <div class="fila"><button class="sec mini" data-rm="marca">Voltar à marca padrão</button></div>
+      </div></details>
+
       <details open><summary>Tendências do X</summary><div class="dentro">
         <div class="fila"><button id="tdAtualizar">ATUALIZAR AGORA</button><button class="sec" id="tdTela" hidden>Mostrar os marcados na tela</button></div>
         <p class="nota" id="tdMsg">Lê os assuntos mais comentados do X no Brasil (Trends24) só quando você toca no botão, e compara com a fotografia anterior.</p>
@@ -150,15 +159,6 @@
         <label>Imagem<input type="file" accept="image/*" data-midia="noticia_imagem" data-w="500" data-h="356" data-cobrir="1"></label>
         <div class="fila"><button class="sec mini" data-rm="noticia_imagem">Tirar imagem</button></div>
         <p class="nota">Aparece dentro do rodapé; ligue “Rodapé” e “Cartão de notícia”.</p>
-      </div></details>
-
-      <details><summary>Nome e marca do programa</summary><div class="dentro">
-        <div class="grade"><label style="margin:0">Nome — linha 1<input type="text" data-c="nome.l1" maxlength="24"></label><label style="margin:0">Nome — linha 2<input type="text" data-c="nome.l2" maxlength="16"></label></div>
-        <div class="grade"><label style="margin:0">Texto extra (opcional)<input type="text" data-c="nome.sub" maxlength="14"></label><label style="margin:0">Lema<input type="text" data-c="nome.lema" maxlength="40"></label></div>
-        <label>Cabeçalho<select data-c="estilo.cabecalho"><option value="linha">Marca e nome em uma linha</option><option value="esq">Marca à esquerda, AO VIVO à direita</option><option value="dir">AO VIVO à esquerda, marca à direita</option><option value="pilula">Marca à esquerda com pílula “Ao Vivo”</option></select></label>
-        <label>Rodapé<select data-c="estilo.rodape"><option value="globo">Só o globo</option><option value="lema">Globo com lema</option></select></label>
-        <label>Marca do programa (PNG com fundo transparente)<input type="file" accept="image/png,image/svg+xml,image/webp" data-midia="marca" data-w="400" data-h="400" data-png="1"></label>
-        <div class="fila"><button class="sec mini" data-rm="marca">Voltar à marca padrão</button></div>
       </div></details>
 
       <details><summary>Câmera e recorte</summary><div class="dentro">

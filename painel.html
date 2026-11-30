@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Radar X — Painel</title>
+<style>
+  :root { --marinho:#011137; --cartao:#021d55; --borda:#17479c; --claro:#1b91ec; --ciano:#35c8ff; --texto:#eaf2ff; --fraco:#9db4d8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--marinho); color:var(--texto); font:15px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #topo { position:sticky; top:0; z-index:5; background:#01153f; border-bottom:1px solid var(--borda); padding:max(10px, env(safe-area-inset-top)) 14px 10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  #topo h1 { font-size:17px; margin:0 6px 0 0; }
+  .chip { font-size:12px; padding:4px 9px; border-radius:20px; background:#12357c; color:#cfe0ff; white-space:nowrap; }
+  .chip.ok { background:#0d5a3a; color:#b9f5d2; } .chip.ruim { background:#6a2222; color:#ffd0d0; }
+  #corpo { display:flex; gap:18px; align-items:flex-start; max-width:1200px; margin:0 auto; padding:14px; }
+  #controles { flex:1; min-width:0; max-width:640px; }
+  #previa { display:none; position:sticky; top:66px; flex:none; width:360px; }
+  #previa iframe { width:1080px; height:1920px; border:0; transform:scale(.3333); transform-origin:0 0; border-radius:30px; background:#000; }
+  #previa .cx { width:360px; height:640px; overflow:hidden; border-radius:12px; border:1px solid var(--borda); }
+  @media (min-width: 980px) { #previa { display:block; } }
+  details { background:var(--cartao); border:1px solid var(--borda); border-radius:12px; margin-bottom:10px; }
+  summary { cursor:pointer; padding:13px 14px; font-weight:600; font-size:16px; list-style:none; display:flex; justify-content:space-between; }
+  summary::after { content:"▾"; color:var(--fraco); } details[open] summary::after { content:"▴"; }
+  .dentro { padding:0 14px 14px; }
+  label { display:block; font-size:13px; color:var(--fraco); margin:10px 0 0; }
+  label.linha { display:flex; align-items:center; gap:8px; color:var(--texto); font-size:15px; margin-top:10px; }
+  input[type=text], input[type=number], textarea, select { width:100%; margin-top:4px; padding:10px; border-radius:9px; border:1px solid #2a5fc0; background:#011137; color:#fff; font:inherit; }
+  textarea { resize:vertical; min-height:64px; }
+  input[type=range] { width:100%; margin-top:6px; }
+  input[type=checkbox] { width:20px; height:20px; flex:none; }
+  input[type=file] { width:100%; margin-top:6px; color:var(--fraco); font-size:13px; }
+  button { font:600 15px/1 inherit; font-family:inherit; border:0; border-radius:10px; padding:12px 14px; color:#fff; background:var(--claro); cursor:pointer; }
+  button.sec { background:#12357c; font-weight:500; } button.perigo { background:#7a2a2a; font-weight:500; } button.mini { padding:9px 10px; font-size:13px; }
+  button.ativo { outline:2px solid var(--ciano); background:#0f5fd2; }
+  .grade { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-top:10px; }
+  .grade3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .fila { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  .fila > input[type=text] { flex:1; min-width:120px; margin:0; } .fila > input[type=number] { width:84px; margin:0; }
+  .nota { font-size:12.5px; color:var(--fraco); margin:8px 0 0; }
+  code.link { display:block; background:#011137; border:1px solid #2a5fc0; border-radius:8px; padding:9px; margin-top:6px; word-break:break-all; font:12px/1.4 ui-monospace, Consolas, monospace; user-select:all; }
+  #qr svg { width:180px; height:180px; background:#fff; border-radius:8px; padding:5px; display:block; margin-top:8px; }
+  #inicio { max-width:520px; margin:40px auto; padding:0 16px; text-align:center; }
+  #erro { color:#ffb3b3; }
+  .pct { font-weight:700; min-width:46px; text-align:right; }
+</style>
+</head>
+<body>
+<div id="inicio" hidden>
+  <h1>Radar X · Painel</h1>
+  <p id="msgInicio">Crie a sala do seu programa. Você recebe um link secreto do painel: guarde-o e não compartilhe.</p>
+  <p id="erro"></p>
+  <button id="criar">Criar minha sala</button>
+</div>
+
+<div id="app" hidden>
+  <div id="topo">
+    <h1>Radar X</h1>
+    <span class="chip" id="cPrograma">Programa: —</span>
+    <span class="chip" id="cCamera">Câmera: —</span>
+    <span class="chip" id="cSalvo">—</span>
+  </div>
+  <div id="corpo">
+    <div id="controles">
+
+      <details open><summary>Quadros prontos</summary><div class="dentro">
+        <div class="grade" id="quadros"></div>
+        <p class="nota">Cada quadro reproduz uma das imagens de referência. Depois ajuste o que quiser abaixo.</p>
+      </div></details>
+
+      <details open><summary>Elementos na tela</summary><div class="dentro"><div class="grade">
+        <label class="linha"><input type="checkbox" data-c="mostra.cabecalho"> Cabeçalho</label>
+        <label class="linha"><input type="checkbox" data-c="mostra.aovivo"> Selo AO VIVO</label>
+        <label class="linha"><input type="checkbox" data-c="mostra.enquete"> Enquete</label>
+        <label class="linha"><input type="checkbox" data-c="mostra.tweet"> Cartão de tweet</label>
+        <label class="linha"><input type="checkbox" data-c="mostra.tarja"> Tarja</label>
+        <label class="linha"><input type="checkbox" data-c="mostra.ticker"> Ticker</label>
+        <label class="linha"><input type="checkbox" data-c="mostra.rodape"> Rodapé</label>
+        <label class="linha"><input type="checkbox" data-c="mostra.noticia"> Cartão de notícia</label>
+      </div></div></details>
+
+      <details><summary>Enquete</summary><div class="dentro">
+        <label>Pergunta<textarea data-c="enquete.pergunta" rows="2" maxlength="140"></textarea></label>
+        <div id="opcoes"></div>
+        <div class="fila"><button class="sec mini" id="addOpcao">+ opção</button><button class="sec mini" id="simular">Simular votos</button><button class="perigo mini" id="zerar">Zerar</button></div>
+        <label class="linha"><input type="checkbox" data-c="enquete.aberta"> Votação aberta</label>
+        <label class="linha"><input type="checkbox" data-c="enquete.total"> Mostrar total de votos</label>
+        <label>Estilo<select data-c="estilo.enquete"><option value="escura">Escura</option><option value="clara">Clara</option></select></label>
+        <label>Altura na tela<input type="range" data-c="enquete.y" min="150" max="900" step="5"></label>
+        <p class="nota">Por enquanto os votos são simulados ou digitados. Os votos do chat entram na etapa 5.</p>
+      </div></details>
+
+      <details><summary>Cartão de tweet</summary><div class="dentro">
+        <label>Estilo<select data-c="estilo.tweet"><option value="coluna">Com coluna azul e aba</option><option value="minuto">Faixa “Minuto”</option></select></label>
+        <label>Texto da aba<input type="text" data-c="tweet.aba" maxlength="40"></label>
+        <div class="grade"><label style="margin:0">Faixa: rótulo<input type="text" data-c="tweet.minuto" maxlength="24"></label><label style="margin:0">Faixa: texto<input type="text" data-c="tweet.minutoTexto" maxlength="70"></label></div>
+        <div class="grade"><label style="margin:0">Nome<input type="text" data-c="tweet.nome" maxlength="50"></label><label style="margin:0">Usuário<input type="text" data-c="tweet.usuario" maxlength="30"></label></div>
+        <div class="grade"><label style="margin:0">Tempo<input type="text" data-c="tweet.tempo" maxlength="16"></label><label class="linha" style="margin-top:22px"><input type="checkbox" data-c="tweet.verificado"> Selo de verificado</label></div>
+        <label>Texto<textarea data-c="tweet.texto" rows="4" maxlength="300"></textarea></label>
+        <div class="grade3" style="margin-top:10px"><label style="margin:0">Respostas<input type="text" data-c="tweet.respostas" maxlength="10"></label><label style="margin:0">Reposts<input type="text" data-c="tweet.reposts" maxlength="10"></label><label style="margin:0">Curtidas<input type="text" data-c="tweet.curtidas" maxlength="10"></label></div>
+        <label>Imagem do tweet<input type="file" accept="image/*" data-midia="tweet_imagem" data-w="1000" data-h="700"></label>
+        <label>Foto do perfil<input type="file" accept="image/*" data-midia="tweet_avatar" data-w="200" data-h="200" data-cobrir="1"></label>
+        <div class="fila"><button class="sec mini" data-rm="tweet_imagem">Tirar imagem</button><button class="sec mini" data-rm="tweet_avatar">Tirar foto do perfil</button></div>
+        <p class="nota">Na etapa 4 você cola o link e o sistema preenche estes campos sozinho.</p>
+      </div></details>
+
+      <details><summary>Tarja</summary><div class="dentro">
+        <label>Estilo<select data-c="estilo.tarja"><option value="caixa">Subtítulo dentro da caixa</option><option value="faixa">Subtítulo em faixa azul</option></select></label>
+        <label>Texto da aba<input type="text" data-c="tarja.aba" maxlength="44"></label>
+        <label>Título (até duas linhas)<textarea data-c="tarja.titulo" rows="2" maxlength="90"></textarea></label>
+        <label>Subtítulo<input type="text" data-c="tarja.sub" maxlength="70"></label>
+      </div></details>
+
+      <details><summary>Ticker</summary><div class="dentro">
+        <label>Rótulo<input type="text" data-c="ticker.rotulo" maxlength="26"></label>
+        <label>Manchetes (uma por linha)<textarea data-lista="ticker.itens" rows="5"></textarea></label>
+      </div></details>
+
+      <details><summary>Cartão de notícia</summary><div class="dentro">
+        <label>Rótulo<input type="text" data-c="noticia.rotulo" maxlength="30"></label>
+        <label>Título<textarea data-c="noticia.titulo" rows="2" maxlength="110"></textarea></label>
+        <label>Fonte<input type="text" data-c="noticia.fonte" maxlength="40"></label>
+        <label>Imagem<input type="file" accept="image/*" data-midia="noticia_imagem" data-w="500" data-h="356" data-cobrir="1"></label>
+        <div class="fila"><button class="sec mini" data-rm="noticia_imagem">Tirar imagem</button></div>
+        <p class="nota">Aparece dentro do rodapé; ligue “Rodapé” e “Cartão de notícia”.</p>
+      </div></details>
+
+      <details><summary>Nome e marca do programa</summary><div class="dentro">
+        <div class="grade"><label style="margin:0">Nome — linha 1<input type="text" data-c="nome.l1" maxlength="24"></label><label style="margin:0">Nome — linha 2<input type="text" data-c="nome.l2" maxlength="16"></label></div>
+        <div class="grade"><label style="margin:0">Texto “Ao Vivo”<input type="text" data-c="nome.sub" maxlength="14"></label><label style="margin:0">Lema<input type="text" data-c="nome.lema" maxlength="40"></label></div>
+        <label>Cabeçalho<select data-c="estilo.cabecalho"><option value="esq">Marca à esquerda, AO VIVO à direita</option><option value="dir">AO VIVO à esquerda, marca à direita</option><option value="pilula">Marca à esquerda com pílula “Ao Vivo”</option></select></label>
+        <label>Rodapé<select data-c="estilo.rodape"><option value="globo">Só o globo</option><option value="lema">Globo com lema</option></select></label>
+        <label>Marca do programa (PNG com fundo transparente)<input type="file" accept="image/png,image/svg+xml,image/webp" data-midia="marca" data-w="400" data-h="400" data-png="1"></label>
+        <div class="fila"><button class="sec mini" data-rm="marca">Voltar à marca padrão</button></div>
+      </div></details>
+
+      <details><summary>Câmera e recorte</summary><div class="dentro">
+        <label>Recorte da pessoa<select data-c="camera.recorte"><option value="iphone">No iPhone (recomendado)</option><option value="notebook">No notebook</option><option value="verde">Pano verde</option><option value="bruto">Sem recorte</option></select></label>
+        <label>Suavidade da borda<input type="range" data-c="camera.borda" min="0.04" max="0.45" step="0.01"></label>
+        <label class="linha"><input type="checkbox" data-c="camera.auto"> Enquadramento automático</label>
+        <label class="linha"><input type="checkbox" data-c="camera.travado"> Travar posição atual</label>
+        <label>Tamanho<input type="range" data-c="camera.tamanho" min="0.5" max="1.6" step="0.01"></label>
+        <label>Altura<input type="range" data-c="camera.topo" min="-0.1" max="0.4" step="0.005"></label>
+        <label>Lateral<input type="range" data-c="camera.horiz" min="-0.4" max="0.4" step="0.005"></label>
+        <label>Foto de fundo do estúdio<input type="file" accept="image/*" data-midia="fundo" data-w="1080" data-h="1920" data-cobrir="1"></label>
+        <div class="fila"><button class="sec mini" data-rm="fundo">Voltar ao fundo padrão</button><button class="sec mini" id="som">Ligar som do iPhone no programa</button></div>
+        <label class="linha"><input type="checkbox" data-c="medidor"> Mostrar medidor na tela</label>
+        <div class="fila"><button class="sec mini" id="medir">Medir desempenho por 60 s</button></div>
+        <textarea id="resultado" rows="6" readonly placeholder="O resultado da medição aparece aqui." style="font:12px/1.35 ui-monospace,Consolas,monospace"></textarea>
+      </div></details>
+
+      <details open><summary>Links da sala</summary><div class="dentro">
+        <label>Programa — cole na fonte “Link” do TikTok LIVE Studio (1080 × 1920)</label><code class="link" id="lPrograma"></code>
+        <label>Câmera — abra no Safari do iPhone</label><code class="link" id="lCamera"></code><div id="qr"></div>
+        <p class="nota">O endereço desta página é o link secreto do painel. Quem tiver esse link controla a tela: guarde nos favoritos e não compartilhe.</p>
+      </div></details>
+
+    </div>
+    <div id="previa"><div class="cx"><iframe id="quadroPrevia" title="Prévia da tela"></iframe></div><p class="nota">Prévia dos gráficos (sem a câmera).</p></div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="js/painel.js"></script>
+</body>
+</html>

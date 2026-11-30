@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar X</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#011137; color:#eaf2ff; font:16px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:560px; margin:0 auto; padding:48px 20px; text-align:center; }
+  h1 { font-size:28px; margin:0 0 6px; } p { color:#9db4d8; margin:0 0 22px; }
+  a.botao { display:inline-block; background:#1b91ec; color:#fff; text-decoration:none; font-weight:600; padding:14px 22px; border-radius:12px; }
+  small { display:block; margin-top:26px; color:#6f89b5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Radar X</h1>
+  <p>Estúdio de transmissão: painel de controle, tela do programa e câmera.</p>
+  <a class="botao" href="painel.html">Abrir o painel</a>
+  <small id="versao"></small>
+</main>
+<script src="js/config.js"></script>
+<script>document.getElementById('versao').textContent = 'Versão ' + ((window.RADARX || {}).versao || '');</script>
+</body>
+</html>

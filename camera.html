@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar X — Câmera</title>
+<style>
+  :root { --marinho:#011137; --azul:#014ab6; --claro:#1b91ec; --ciano:#35c8ff; --texto:#eaf2ff; --fraco:#9db4d8; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--marinho); color:var(--texto); font:16px/1.45 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+  h1 { font-size:20px; margin:0 0 2px; }
+  .sub { color:var(--fraco); font-size:14px; margin:0 0 14px; }
+  .cartao { background:#021d55; border:1px solid #17479c; border-radius:14px; padding:14px; margin-bottom:12px; }
+  label { display:block; font-size:13px; color:var(--fraco); margin-bottom:6px; }
+  input[type=text] { width:100%; font:600 22px/1.2 ui-monospace, Menlo, monospace; letter-spacing:3px; text-transform:uppercase; padding:12px; border-radius:10px; border:1px solid #2a5fc0; background:#011137; color:#fff; }
+  button { font:600 17px/1 inherit; font-family:inherit; border:0; border-radius:12px; padding:16px 18px; color:#fff; background:var(--claro); width:100%; }
+  button.sec { background:#12357c; font-weight:500; font-size:15px; padding:12px 10px; }
+  button:disabled { opacity:.5; }
+  .linha { display:flex; gap:8px; }
+  .linha > * { flex:1; }
+  .estado { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:15px; }
+  .estado b { font-weight:600; color:var(--fraco); }
+  .ok { color:#6ee7a0; } .ruim { color:#ff8f8f; } .espera { color:#ffd166; }
+  #previa { width:100%; border-radius:12px; overflow:hidden; background:#000; display:none; }
+  #previa { position:relative; }
+  #previa canvas, #previa video { display:block; width:100%; height:auto; }
+  #previa video.minimo { position:absolute; left:0; top:0; width:2px; height:2px; opacity:.01; pointer-events:none; }
+  .nota { font-size:13px; color:var(--fraco); margin:8px 0 0; }
+  #aviso { display:none; background:#5b1f1f; border:1px solid #c95a5a; border-radius:12px; padding:12px; margin-bottom:12px; font-size:15px; }
+</style>
+</head>
+<body>
+  <h1>Radar X · Câmera</h1>
+  <p class="sub">Este aparelho envia a câmera para o programa. Deixe esta página aberta, com a tela ligada.</p>
+
+  <div id="aviso"></div>
+
+  <div class="cartao" id="cartaoSala">
+    <label for="sala">Código da sala (aparece na página do programa)</label>
+    <input id="sala" type="text" inputmode="latin" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="ABC123">
+    <div style="height:10px"></div>
+    <button id="ligar">Ligar câmera</button>
+    <p class="nota">O navegador vai pedir permissão para a câmera e o microfone.</p>
+  </div>
+
+  <div id="previa"></div>
+  <p class="nota" id="notaPrevia" style="display:none">À esquerda, a imagem enviada. À direita, a silhueta branca é o recorte da pessoa.</p>
+
+  <div class="cartao" id="cartaoEstado" style="display:none; margin-top:12px">
+    <div class="estado">
+      <b>Câmera</b><span id="eCamera">—</span>
+      <b>Recorte</b><span id="eRecorte">—</span>
+      <b>Programa</b><span id="ePrograma" class="espera">procurando…</span>
+      <b>Envio</b><span id="eEnvio">—</span>
+    </div>
+  </div>
+
+  <div class="cartao" id="cartaoBotoes" style="display:none">
+    <div class="linha">
+      <button class="sec" id="trocar">Trocar câmera</button>
+      <button class="sec" id="mic">Microfone: ligado</button>
+    </div>
+    <div style="height:8px"></div>
+    <div class="linha">
+      <button class="sec" id="motor">Recorte: automático</button>
+      <button class="sec" id="espelho">Prévia: normal</button>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="vendor/supabase.js"></script>
+  <script type="module" src="js/camera.js"></script>
+</body>
+</html>

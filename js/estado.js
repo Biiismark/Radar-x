@@ -1,0 +1,139 @@
+// Radar X — estado da tela (o que o painel decide e o programa mostra).
+// Fica guardado no Supabase e chega ao programa em tempo real pelo canal da sala.
+// Acesso por link secreto: "chave" lê (programa, câmera); "chave do painel" grava.
+
+const CFG = window.RADARX || {};
+const params = new URLSearchParams(location.search);
+export const LOCAL = params.get('sinal') === 'local' || !(CFG.supabaseUrl && CFG.supabaseChave && window.supabase);
+
+export const MIDIAS = ['fundo', 'tweet_imagem', 'tweet_avatar', 'noticia_imagem', 'marca'];
+
+export const PADRAO = {
+  v: 2,
+  quadro: 'tweet',
+  estilo: { cabecalho: 'esq', enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo' },
+  mostra: { cabecalho: true, aovivo: true, espectadores: false, enquete: true, tweet: true, tarja: true, ticker: true, rodape: true, noticia: false },
+  nome: { l1: 'Nome do', l2: 'Programa', lema: 'Informação em tempo real', sub: 'Ao Vivo' },
+  publico: '',
+  tarja: { aba: 'INFORMAÇÃO • TENDÊNCIA • DEBATE', titulo: 'Novidades, tendências\ne o que está bombando agora!', sub: 'Fique por dentro de tudo o que acontece na rede.' },
+  ticker: { rotulo: 'ÚLTIMAS NOTÍCIAS:', itens: ['Exemplo de manchete curta para o ticker', 'Segunda manchete de exemplo passa em seguida', 'Edite estas manchetes no painel'] },
+  enquete: { pergunta: 'Você acredita que a IA vai melhorar nossas vidas?', opcoes: [{ t: 'Sim', v: 78 }, { t: 'Não', v: 22 }], aberta: true, total: false, y: 200 },
+  tweet: {
+    aba: 'Destaque do Momento', minuto: 'Minuto', minutoTexto: 'O assunto que está movimentando a rede',
+    nome: 'Marina Lopes', usuario: '@marinalopes', tempo: '2 min', verificado: true,
+    texto: 'Exemplo de publicação. Edite este cartão no painel; na etapa do tweet por link ele mostra o post real, inteiro. 💙',
+    respostas: '324', reposts: '781', curtidas: '4,8 mil',
+  },
+  noticia: { rotulo: 'Destaque do Momento', titulo: 'Exemplo de notícia em destaque para o quadro de abertura', fonte: 'Fonte: exemplo' },
+  camera: { recorte: 'iphone', borda: 0.22, auto: true, travado: false, tamanho: 0.9, topo: 0.085, horiz: 0 },
+  midias: { fundo: 0, tweet_imagem: 0, tweet_avatar: 0, noticia_imagem: 0, marca: 0 },
+  medidor: false,
+};
+
+// Quadros prontos, um para cada imagem de referência.
+export const QUADROS = {
+  abertura: { nome: 'Abertura', estilo: { cabecalho: 'dir', enquete: 'clara', tarja: 'faixa', rodape: 'lema' }, mostra: { enquete: true, tweet: false, tarja: true, ticker: true, rodape: true, noticia: true }, enqueteY: 420 },
+  destaque: { nome: 'Destaque', estilo: { cabecalho: 'dir', enquete: 'escura', tweet: 'coluna', rodape: 'lema' }, mostra: { enquete: true, tweet: true, tarja: false, ticker: true, rodape: true, noticia: false }, enqueteY: 360 },
+  tweet: { nome: 'Tweet + tarja', estilo: { cabecalho: 'esq', enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo' }, mostra: { enquete: true, tweet: true, tarja: true, ticker: true, rodape: true, noticia: false }, enqueteY: 200 },
+  minuto: { nome: 'Minuto', estilo: { cabecalho: 'pilula', enquete: 'escura', tweet: 'minuto', rodape: 'globo' }, mostra: { enquete: true, tweet: true, tarja: false, ticker: true, rodape: false, noticia: false }, enqueteY: 210 },
+  camera: { nome: 'Só câmera', estilo: {}, mostra: { enquete: false, tweet: false, tarja: false, ticker: false, rodape: false, noticia: false }, enqueteY: null },
+};
+
+export const clonar = (o) => JSON.parse(JSON.stringify(o));
+function fundir(base, extra) {
+  if (Array.isArray(base)) return Array.isArray(extra) ? extra : base;
+  if (base && typeof base === 'object') {
+    const r = {};
+    for (const k of Object.keys(base)) r[k] = extra && k in extra ? fundir(base[k], extra[k]) : base[k];
+    return r;
+  }
+  return extra === undefined || extra === null ? base : extra;
+}
+// Completa um estado vindo do banco com os campos padrão que faltarem.
+export function completar(e) { return fundir(clonar(PADRAO), e && typeof e === 'object' ? e : {}); }
+
+export function aplicarQuadro(e, id) {
+  const q = QUADROS[id]; if (!q) return e;
+  e.quadro = id;
+  Object.assign(e.estilo, q.estilo); Object.assign(e.mostra, q.mostra);
+  if (q.enqueteY !== null) e.enquete.y = q.enqueteY;
+  return e;
+}
+
+export function porcentagens(opcoes) {
+  const total = opcoes.reduce((s, o) => s + Math.max(0, +o.v || 0), 0);
+  if (!total) return { total: 0, pct: opcoes.map(() => 0) };
+  const bruto = opcoes.map((o) => (Math.max(0, +o.v || 0) * 100) / total);
+  const pct = bruto.map(Math.floor);
+  let falta = 100 - pct.reduce((s, x) => s + x, 0);
+  const ordem = bruto.map((b, i) => [b - Math.floor(b), i]).sort((a, b) => b[0] - a[0]);
+  for (let i = 0; falta > 0 && i < ordem.length; i++, falta--) pct[ordem[i][1]]++;
+  return { total, pct };
+}
+
+// ---------------- Armazenamento: Supabase, ou navegador no modo local ----------------
+let cli = null;
+async function rpc(nome, args) {
+  if (!cli) cli = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseChave, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await cli.rpc(nome, args);
+  if (error) throw new Error(error.message);
+  return data;
+}
+const L = {
+  ler(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+  gravar(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+};
+function aleatorio(n, letras) { const r = new Uint8Array(n); crypto.getRandomValues(r); return Array.from(r, (x) => letras[x % letras.length]).join(''); }
+
+export async function criarSala() {
+  if (!LOCAL) return rpc('radarx_sala_criar', {});
+  const chave = aleatorio(12, 'ABCDEF0123456789'), chave_painel = aleatorio(32, 'abcdef0123456789');
+  L.gravar('rx.sala.' + chave_painel, { chave, estado: {} }); L.gravar('rx.chave.' + chave, chave_painel);
+  return { chave, chave_painel };
+}
+export async function abrirPainel(chavePainel) {
+  if (!LOCAL) return rpc('radarx_sala_abrir', { p_chave_painel: chavePainel });
+  return L.ler('rx.sala.' + chavePainel);
+}
+export async function lerEstado(chave) {
+  if (!LOCAL) return rpc('radarx_sala_ler', { p_chave: chave });
+  const p = L.ler('rx.chave.' + chave); return p ? L.ler('rx.sala.' + p) : null;
+}
+export async function gravarEstado(chavePainel, estado) {
+  if (!LOCAL) return rpc('radarx_sala_gravar', { p_chave_painel: chavePainel, p_estado: estado });
+  const s = L.ler('rx.sala.' + chavePainel); if (!s) throw new Error('painel não encontrado');
+  s.estado = estado; L.gravar('rx.sala.' + chavePainel, s); return new Date().toISOString();
+}
+export async function gravarMidia(chavePainel, nome, dados) {
+  if (!LOCAL) return rpc('radarx_midia_gravar', { p_chave_painel: chavePainel, p_nome: nome, p_dados: dados || '' });
+  const s = L.ler('rx.sala.' + chavePainel); if (!s) throw new Error('painel não encontrado');
+  if (dados) L.gravar('rx.midia.' + s.chave + '.' + nome, dados); else localStorage.removeItem('rx.midia.' + s.chave + '.' + nome);
+  return new Date().toISOString();
+}
+export async function lerMidia(chave, nome) {
+  if (!LOCAL) return rpc('radarx_midia_ler', { p_chave: chave, p_nome: nome });
+  return L.ler('rx.midia.' + chave + '.' + nome);
+}
+
+// Reduz uma imagem escolhida no aparelho e devolve como data URL (JPEG).
+export function reduzirImagem(arquivo, larguraMax, alturaMax, cobrir = false, qualidade = 0.85, tipo = 'image/jpeg') {
+  return new Promise((ok, erro) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      if (cobrir) {
+        c.width = larguraMax; c.height = alturaMax;
+        const s = Math.max(larguraMax / img.width, alturaMax / img.height), w = img.width * s, h = img.height * s;
+        c.getContext('2d').drawImage(img, (larguraMax - w) / 2, (alturaMax - h) / 2, w, h);
+      } else {
+        const s = Math.min(1, larguraMax / img.width, alturaMax / img.height);
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      }
+      URL.revokeObjectURL(img.src);
+      ok(c.toDataURL(tipo, qualidade));
+    };
+    img.onerror = () => erro(new Error('Não consegui abrir essa imagem.'));
+    img.src = URL.createObjectURL(arquivo);
+  });
+}

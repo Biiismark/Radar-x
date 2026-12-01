@@ -52,6 +52,10 @@
   #inicio { max-width:520px; margin:40px auto; padding:0 16px; text-align:center; }
   #erro { color:#ffb3b3; }
   .pct { font-weight:700; min-width:46px; text-align:right; }
+  button.grande { flex:1; min-width:150px; padding:16px 14px; font-size:17px; }
+  .mu { display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid #12357c; }
+  .mu .tx { flex:1; min-width:0; } .mu .tx b { display:block; font-size:15px; } .mu .tx small { color:var(--fraco); font-size:12.5px; }
+  .mu.sel .tx b { color:var(--ciano); } .mu.noar .tx b::after { content:" · no ar"; color:#7dffb8; font-weight:500; }
 </style>
 </head>
 <body>
@@ -91,6 +95,21 @@
         <label>Tamanho da logo<input type="range" data-c="estilo.marcaTam" min="0.7" max="1.4" step="0.02"></label>
         <div class="fila"><button class="sec mini" data-rm="marca">Apagar minha logo</button><span class="nota" id="marcaMsg" style="margin:0"></span></div>
         <p class="nota">A logo fica no canto de cima, à esquerda do nome. Se o seu PNG já tem o nome escrito, apague as duas linhas do nome acima e fica só a logo.</p>
+      </div></details>
+
+      <details open><summary>Música e vinhetas</summary><div class="dentro">
+        <p class="nota" id="muMsg" style="margin-top:0">Escolha uma faixa e toque em “No ar”.</p>
+        <div class="fila"><button id="muTocar" class="grande">▶ Tocar</button><button class="sec" id="muAnt" title="Faixa anterior">⏮ Anterior</button><button class="sec" id="muProx" title="Próxima faixa">Próxima ⏭</button></div>
+        <label>Volume da música: <b id="muVolTxt"></b><input type="range" id="muVol" min="0" max="100" step="1"></label>
+        <div class="fila"><button class="sec mini" data-vol="0">Mudo</button><button class="sec mini" data-vol="15">Fundo de fala</button><button class="sec mini" data-vol="35">Médio</button><button class="sec mini" data-vol="70">Alto</button><button class="sec mini" id="muMenos">− 5</button><button class="sec mini" id="muMais">+ 5</button></div>
+        <label class="linha"><input type="checkbox" data-c="musica.suave"> Entrar, sair e trocar de faixa suavemente</label>
+        <label style="margin-top:14px">Faixas (20) — “Ouvir” toca só neste aparelho; “No ar” toca na live</label>
+        <div id="muLista"></div>
+        <label style="margin-top:14px">Vinhetas (toques curtos, tocam por cima da música)</label>
+        <div class="grade" id="muVinhetas"></div>
+        <label>Volume das vinhetas<input type="range" data-c="musica.vinheta" min="0" max="1" step="0.01"></label>
+        <label class="linha"><input type="checkbox" id="muVinOuvir"> Ouvir a vinheta só neste aparelho (não vai para a live)</label>
+        <p class="nota">As músicas são criadas pelo próprio sistema, sem arquivo de terceiros. A primeira vez que uma faixa toca leva alguns segundos para preparar. No TikTok LIVE Studio, deixe o som da fonte “Link” ligado.</p>
       </div></details>
 
       <details open><summary>Tendências do X</summary><div class="dentro">
@@ -170,6 +189,12 @@
 
       <details><summary>Câmera e recorte</summary><div class="dentro">
         <label>Recorte da pessoa<select data-c="camera.recorte"><option value="iphone">No iPhone (recomendado)</option><option value="notebook">No notebook</option><option value="verde">Pano verde</option><option value="bruto">Sem recorte</option></select></label>
+        <label>Qualidade da imagem<select data-c="camera.qualidade"><option value="padrao">Padrão (leve) — 720 × 1280</option><option value="alta">Alta — 900 × 1600 (exige mais do notebook e do Wi-Fi)</option></select></label>
+        <label>Nitidez<input type="range" data-c="camera.nitidez" min="0" max="1" step="0.02"></label>
+        <label>Brilho<input type="range" data-c="camera.brilho" min="-0.2" max="0.2" step="0.01"></label>
+        <label>Contraste<input type="range" data-c="camera.contraste" min="0.8" max="1.3" step="0.01"></label>
+        <label>Cor (saturação)<input type="range" data-c="camera.saturacao" min="0" max="1.6" step="0.02"></label>
+        <div class="fila"><button class="sec mini" id="imgPadrao">Voltar a imagem ao padrão</button><span class="nota" id="camMsg" style="margin:0"></span></div>
         <label>Suavidade da borda<input type="range" data-c="camera.borda" min="0.04" max="0.45" step="0.01"></label>
         <label class="linha"><input type="checkbox" data-c="camera.auto"> Enquadramento automático</label>
         <label class="linha"><input type="checkbox" data-c="camera.travado"> Travar posição atual</label>

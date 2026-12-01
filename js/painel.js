@@ -1,6 +1,7 @@
 // Radar X — painel de controle. Edita o estado da sala, envia ao programa em tempo
 // real (canal) e guarda no Supabase. Entra pelo link secreto: ?painel=<chave do painel>.
 import { criarCanal } from './sinal.js';
+import { FAIXAS, VINHETAS, Tocador } from './musica.js';
 import { QUADROS, completar, aplicarQuadro, porcentagens, criarSala, abrirPainel, gravarEstado, gravarMidia, reduzirImagem, buscarTweet, buscarNoticias, buscarTendencias, gravarFotos } from './estado.js';
 
 const $ = (id) => document.getElementById(id);
@@ -44,7 +45,7 @@ function preencher() {
   for (const [id, chave, nome] of [['qEnquete', 'enquete', 'Enquete'], ['qTweet', 'tweet', 'Tweet'], ['qAssuntos', 'assuntos', 'Assuntos']]) {
     $(id).textContent = E.mostra[chave] ? `${nome} no ar — tirar` : `Mostrar ${nome.toLowerCase()}`; $(id).classList.toggle('noar', !!E.mostra[chave]);
   }
-  avisoMarca();
+  avisoMarca(); if ($('muLista').children.length) desenharMusica();
   desenharOpcoes();
 }
 function avisoMarca() {
@@ -241,6 +242,57 @@ function ligarTendencias() {
   };
 }
 
+// ---------------- Música e vinhetas ----------------
+// "No ar" muda o estado (o programa toca); "Ouvir" toca só aqui, para escolher antes de pôr na live.
+let ouvinte = null, ouvindo = '', musicaPrograma = null;
+function nomeFaixa(id) { const f = FAIXAS.find((x) => x.id === id); return f ? f.nome : id; }
+function desenharMusica() {
+  const mu = E.musica;
+  $('muTocar').textContent = mu.tocando ? '■ Parar a música' : '▶ Tocar “' + nomeFaixa(mu.faixa) + '”'; $('muTocar').classList.toggle('noar', !!mu.tocando);
+  if (document.activeElement !== $('muVol')) $('muVol').value = Math.round(mu.volume * 100);
+  $('muVolTxt').textContent = Math.round(mu.volume * 100) + '%';
+  document.querySelectorAll('#muLista .mu').forEach((l) => {
+    l.classList.toggle('sel', l.dataset.id === mu.faixa); l.classList.toggle('noar', mu.tocando && l.dataset.id === mu.faixa);
+    l.querySelector('[data-ouvir]').textContent = ouvindo === l.dataset.id ? 'Parar' : 'Ouvir';
+    l.querySelector('[data-ar]').textContent = mu.tocando && l.dataset.id === mu.faixa ? 'Tirar' : 'No ar';
+  });
+  const st = musicaPrograma && musicaPrograma.estado;
+  $('muMsg').textContent = !mu.tocando ? (ouvindo ? 'Ouvindo “' + nomeFaixa(ouvindo) + '” só neste aparelho. Nada disso está na live.' : 'Música parada. Escolha uma faixa e toque em “No ar”.')
+    : st === 'tocando' ? 'No ar: “' + nomeFaixa(mu.faixa) + '” em ' + Math.round(mu.volume * 100) + '%.'
+    : st === 'preparando' ? 'Preparando “' + nomeFaixa(mu.faixa) + '”…'
+    : st === 'bloqueado' ? 'O navegador do programa bloqueou o som. Clique uma vez na tela do programa (ou na fonte “Link”, em Interagir) para liberar.'
+    : st === 'erro' ? 'O programa não conseguiu preparar essa faixa. Tente outra.'
+    : 'Pedido enviado: aguardando o programa responder.';
+}
+function ligarMusica() {
+  $('muLista').innerHTML = FAIXAS.map((f) => `<div class="mu" data-id="${f.id}"><div class="tx"><b>${f.nome}</b><small>${f.clima} · ${f.bpm} bpm</small></div><button class="sec mini" data-ouvir="1">Ouvir</button><button class="mini" data-ar="1">No ar</button></div>`).join('');
+  $('muVinhetas').innerHTML = VINHETAS.map((v) => `<button class="sec" data-vin="${v.id}">${v.nome}</button>`).join('');
+  const aoAr = (id) => { E.musica.faixa = id; E.musica.tocando = true; pararOuvir(); desenharMusica(); mudou(); };
+  const pararOuvir = () => { if (ouvinte && ouvindo) ouvinte.parar(false); ouvindo = ''; };
+  $('muLista').onclick = (ev) => {
+    const l = ev.target.closest('.mu'); if (!l || ev.target.tagName !== 'BUTTON') return; const id = l.dataset.id;
+    if (ev.target.dataset.ar) { if (E.musica.tocando && E.musica.faixa === id) { E.musica.tocando = false; desenharMusica(); mudou(); } else aoAr(id); }
+    else {
+      if (!ouvinte) ouvinte = new Tocador(() => desenharMusica());
+      if (ouvindo === id) pararOuvir(); else { ouvindo = id; ouvinte.volume(Math.max(0.15, E.musica.volume)); ouvinte.tocar(id, false); }
+      desenharMusica();
+    }
+  };
+  $('muTocar').onclick = () => { E.musica.tocando = !E.musica.tocando; if (E.musica.tocando) pararOuvir(); desenharMusica(); mudou(); };
+  const pular = (d) => { const i = FAIXAS.findIndex((f) => f.id === E.musica.faixa); E.musica.faixa = FAIXAS[(i + d + FAIXAS.length) % FAIXAS.length].id; desenharMusica(); mudou(); };
+  $('muAnt').onclick = () => pular(-1); $('muProx').onclick = () => pular(1);
+  const vol = (v) => { E.musica.volume = Math.min(1, Math.max(0, v)); if (ouvinte) ouvinte.volume(Math.max(0.15, E.musica.volume)); desenharMusica(); mudou(); };
+  $('muVol').oninput = () => vol(+$('muVol').value / 100);
+  document.querySelectorAll('[data-vol]').forEach((b) => { b.onclick = () => vol(+b.dataset.vol / 100); });
+  $('muMenos').onclick = () => vol(E.musica.volume - 0.05); $('muMais').onclick = () => vol(E.musica.volume + 0.05);
+  $('muVinhetas').onclick = (ev) => {
+    const b = ev.target.closest('[data-vin]'); if (!b) return;
+    if ($('muVinOuvir').checked) { if (!ouvinte) ouvinte = new Tocador(() => desenharMusica()); ouvinte.volumeVinheta(E.musica.vinheta); ouvinte.vinheta(b.dataset.vin); }
+    else if (canal) canal.enviar({ t: 'vinheta', id: b.dataset.vin });
+  };
+  $('imgPadrao').onclick = () => { Object.assign(E.camera, { nitidez: 0.3, brilho: 0, contraste: 1.04, saturacao: 1.08 }); preencher(); mudou(); };
+}
+
 // ---------------- Estado do programa (vem pelo canal) ----------------
 let vistoEm = 0, somLigado = false;
 function aoCanal(m) {
@@ -250,6 +302,8 @@ function aoCanal(m) {
     chip('cPrograma', `Programa: no ar · ${m.fpsPagina} q/s`, 'ok');
     const cam = m.video === 'connected';
     chip('cCamera', cam ? `Câmera: ${m.fpsVideo} q/s` + (m.iphone && m.iphone.recorte ? ` · recorte ${m.iphone.ms} ms` : '') : 'Câmera: ' + (m.video === 'aguardando' ? 'aguardando' : m.video), cam ? 'ok' : '');
+    $('camMsg').textContent = cam && m.iphone && m.iphone.w ? `iPhone enviando ${m.iphone.w} × ${m.iphone.h}` : '';
+    const antes = musicaPrograma && musicaPrograma.estado; musicaPrograma = m.musica || null; if ((musicaPrograma && musicaPrograma.estado) !== antes) desenharMusica();
   } else if (m.t === 'medicao') $('resultado').value = m.texto;
 }
 setInterval(() => { if (vistoEm && Date.now() - vistoEm > 6000) { chip('cPrograma', 'Programa: fora do ar', 'ruim'); chip('cCamera', 'Câmera: —', ''); } }, 2000);
@@ -268,7 +322,7 @@ function iniciar() {
   document.querySelectorAll('[data-lista]').forEach((el) => el.addEventListener('input', () => {
     por(el.dataset.lista, el.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 20)); mudou();
   }));
-  ligarEnquete(); ligarMidias(); ligarServidor(); ligarTendencias(); preencher();
+  ligarEnquete(); ligarMidias(); ligarServidor(); ligarTendencias(); ligarMusica(); preencher();
 
   const u = (arq, mais) => { const x = new URL(arq, location.href); x.search = '?sala=' + chave + extra + (mais || ''); return x.href; };
   $('lPrograma').textContent = u('programa.html'); $('lCamera').textContent = u('camera.html');

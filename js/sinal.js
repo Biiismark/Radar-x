@@ -110,12 +110,14 @@ export function conectarComoCamera({ sala, obterTrilhas, aoEstado, aoMensagem })
     aoEstado('video', 'chamando');
   }
 
+  let taxa = (CFG.video && CFG.video.bitrateMax) || 5000000;
   async function ajustarEnvio() {
     if (!senderVideo) return;
     try {
       const p = senderVideo.getParameters();
       if (!p.encodings || !p.encodings.length) p.encodings = [{}];
-      p.encodings[0].maxBitrate = (CFG.video && CFG.video.bitrateMax) || 4000000;
+      p.degradationPreference = 'maintain-resolution';   // com a rede apertada, prefere perder quadros a borrar a imagem
+      p.encodings[0].maxBitrate = taxa;
       p.encodings[0].maxFramerate = (CFG.video && CFG.video.fps) || 30;
       await senderVideo.setParameters(p);
     } catch (e) { /* alguns navegadores recusam; não é essencial */ }
@@ -140,6 +142,7 @@ export function conectarComoCamera({ sala, obterTrilhas, aoEstado, aoMensagem })
   return {
     tipoSinal: canal.tipo,
     enviar: (obj) => { if (dados && dados.readyState === 'open') { try { dados.send(JSON.stringify(obj)); } catch (e) {} } },
+    taxaDeVideo: (bps) => { taxa = bps; return ajustarEnvio(); },
     trocarVideo: async (trilha) => { if (senderVideo) { try { await senderVideo.replaceTrack(trilha); } catch (e) {} } },
     trocarAudio: async (trilha) => { if (senderAudio && trilha) { try { await senderAudio.replaceTrack(trilha); } catch (e) {} } },
     estatisticas: async () => (pc ? pc.getStats() : null),

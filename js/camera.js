@@ -11,6 +11,7 @@ const estado = {
   mic: params.get('mic') !== '0',
   motor: (params.get('motor') || 'auto'),   // auto | GPU | CPU
   formato: 'empacotado',                    // empacotado | bruto (pedido pelo programa)
+  qualidade: params.get('qualidade') === 'alta' ? 'alta' : 'padrao',
   fluxoCamera: null, trilhaTela: null, conexao: null, wake: null,
   fpsEnvio: 0, contador: 0, ultimoSegundo: performance.now(), ultimaCaixa: 0,
 };
@@ -19,10 +20,29 @@ const video = document.createElement('video');
 video.playsInline = true; video.muted = true; video.autoplay = true;
 video.setAttribute('playsinline', ''); video.setAttribute('muted', '');
 
-const emp = new Empacotador({
-  larguraMax: (CFG.video && CFG.video.larguraMax) || 720,
-  alturaMax: (CFG.video && CFG.video.alturaMax) || 1280,
-});
+// Qualidade da imagem: tamanho enviado, tamanho pedido à câmera e taxa de vídeo.
+// "alta" envia 900×1600 (o quadro empacotado fica em 1350×1600, dentro do que o H.264 comum aceita).
+const QUAL = {
+  padrao: { w: 720, h: 1280, capW: 1280, capH: 720, taxa: 5000000 },
+  alta: { w: 900, h: 1600, capW: 1920, capH: 1080, taxa: 7500000 },
+};
+const emp = new Empacotador({ larguraMax: QUAL[estado.qualidade].w, alturaMax: QUAL[estado.qualidade].h });
+function mostrarCamera() {
+  por('eCamera', `${video.videoWidth}×${video.videoHeight}` + (video.videoWidth > video.videoHeight ? ' — vire o celular na vertical' : (estado.qualidade === 'alta' ? ' · qualidade alta' : '')),
+    video.videoWidth > video.videoHeight ? 'espera' : 'ok');
+}
+async function aplicarQualidade(q) {
+  q = q === 'alta' ? 'alta' : 'padrao';
+  if (q === estado.qualidade) return;
+  estado.qualidade = q; const Q = QUAL[q];
+  emp.larguraMax = Q.w; emp.alturaMax = Q.h;
+  if (estado.conexao) estado.conexao.taxaDeVideo(Q.taxa);
+  const tr = estado.fluxoCamera && estado.fluxoCamera.getVideoTracks()[0];
+  if (tr && !params.get('lw')) {              // muda a captura sem derrubar a conexão
+    try { await tr.applyConstraints({ width: { ideal: Q.capW }, height: { ideal: Q.capH }, frameRate: { ideal: (CFG.video && CFG.video.fps) || 30 } }); } catch (e) {}
+  }
+  setTimeout(mostrarCamera, 800);
+}
 
 function avisar(texto) { const a = $('aviso'); a.textContent = texto; a.style.display = texto ? 'block' : 'none'; }
 function por(id, texto, classe) { const e = $(id); e.textContent = texto; e.className = classe || ''; }
@@ -35,7 +55,7 @@ async function abrirCamera() {
   if (estado.fluxoCamera) estado.fluxoCamera.getTracks().forEach((t) => t.stop());
   const v = {
     facingMode: estado.frente ? 'user' : 'environment',
-    width: { ideal: +params.get('lw') || 1280 }, height: { ideal: +params.get('lh') || 720 },
+    width: { ideal: +params.get('lw') || QUAL[estado.qualidade].capW }, height: { ideal: +params.get('lh') || QUAL[estado.qualidade].capH },
     frameRate: { ideal: (CFG.video && CFG.video.fps) || 30 },
   };
   const a = estado.mic ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true } : false;
@@ -51,8 +71,7 @@ async function abrirCamera() {
   video.srcObject = fluxo;
   await video.play();
   await new Promise((r) => { if (video.videoWidth) r(); else video.onloadedmetadata = () => r(); });
-  por('eCamera', `${video.videoWidth}×${video.videoHeight}` + (video.videoWidth > video.videoHeight ? ' — vire o celular na vertical' : ''),
-    video.videoWidth > video.videoHeight ? 'espera' : 'ok');
+  mostrarCamera();
 }
 
 async function carregarRecorte() {
@@ -160,8 +179,9 @@ async function ligar() {
       } else if (qual === 'sinal' && v !== 'aberto') por('ePrograma', 'sem canal de sinalização (' + v + ')', 'ruim');
       else if (qual === 'erro') por('ePrograma', 'erro: ' + v, 'ruim');
     },
-    aoMensagem: (m) => { if (m.t === 'modo') aplicarFormato(m.v); },
+    aoMensagem: (m) => { if (m.t === 'modo') aplicarFormato(m.v); else if (m.t === 'qualidade') aplicarQualidade(m.v); },
   });
+  estado.conexao.taxaDeVideo(QUAL[estado.qualidade].taxa);
   if (estado.conexao.tipoSinal === 'local') avisar('Modo local: o programa precisa estar aberto neste mesmo navegador. Para usar o iPhone, preencha o Supabase em js/config.js.');
 }
 

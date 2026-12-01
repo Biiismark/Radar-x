@@ -2,6 +2,7 @@
 // (vinda da câmera do iPhone) e os gráficos. Não tem controles próprios: tudo vem do
 // estado da sala, lido do Supabase e atualizado em tempo real pelo canal.
 import { lerSala, conectarComoPrograma, criarCanal, tipoDeSinal } from './sinal.js';
+import { Tocador } from './musica.js';
 import { PADRAO, completar, clonar, lerEstado, lerMidia, porcentagens, tempoRelativo, MIDIAS } from './estado.js';
 
 const CFG = window.RADARX || {};
@@ -153,10 +154,20 @@ function aplicarMidia(nome) {
   else if (nome === 'marca') document.querySelectorAll('.cab-marca img').forEach((i) => { if (u) i.src = u; else i.removeAttribute('src'); });
   desenharEstado();
 }
+// ---------------- Música e vinhetas (geradas aqui mesmo; o LIVE Studio capta o som desta página) ----------------
+const tocador = PREVIA ? null : new Tocador(() => avisarPainel());
+function sincronizarMusica() {
+  if (!tocador) return;
+  const mu = E.musica;
+  tocador.volume(mu.volume); tocador.volumeVinheta(mu.vinheta);
+  if (mu.tocando) tocador.tocar(mu.faixa, mu.suave !== false);
+  else if (tocador.estado !== 'parada') tocador.parar(mu.suave !== false);
+}
 function receberEstado(novo) {
-  const antes = E.camera.recorte;
+  const antes = E.camera.recorte, qAntes = E.camera.qualidade;
   E = completar(novo);
-  desenharEstado(); atualizarMidias();
+  desenharEstado(); atualizarMidias(); sincronizarMusica();
+  if (E.camera.qualidade !== qAntes) pedirQualidade();
   if (E.camera.recorte !== antes) { pedirFormato(); if (E.camera.recorte === 'notebook') prepararRecorteLocal(); }
 }
 
@@ -177,20 +188,32 @@ function iniciarGL() {
   if (!gl) return false;
   const vs = `attribute vec2 p; uniform vec4 uRet; uniform vec2 uPalco; varying vec2 vUv;
     void main(){ vUv = p; vec2 px = uRet.xy + p * uRet.zw; vec2 c = px / uPalco * 2.0 - 1.0; gl_Position = vec4(c.x, -c.y, 0.0, 1.0); }`;
-  const fs = `precision mediump float; uniform sampler2D uTex; uniform int uModo; uniform vec2 uBorda; uniform vec2 uTexel; varying vec2 vUv;
+  const fs = `precision mediump float; uniform sampler2D uTex; uniform int uModo; uniform vec2 uBorda; uniform vec2 uTexel; uniform vec4 uAj; varying vec2 vUv;
+    // uAj = nitidez, brilho, contraste, saturação. lim = até onde a cor vai na textura (não invade a máscara).
+    vec3 tratar(vec2 uv, float lim){
+      vec3 c = texture2D(uTex, uv).rgb;
+      if (uAj.x > 0.001) {
+        vec3 v = texture2D(uTex, vec2(min(uv.x + uTexel.x, lim), uv.y)).rgb + texture2D(uTex, vec2(max(uv.x - uTexel.x, 0.0), uv.y)).rgb
+               + texture2D(uTex, vec2(uv.x, min(uv.y + uTexel.y, 1.0))).rgb + texture2D(uTex, vec2(uv.x, max(uv.y - uTexel.y, 0.0))).rgb;
+        c = clamp(c + (c * 4.0 - v) * uAj.x, 0.0, 1.0);
+      }
+      c = (c - 0.5) * uAj.z + 0.5 + uAj.y;
+      float l = dot(c, vec3(0.299, 0.587, 0.114));
+      return clamp(mix(vec3(l), c, uAj.w), 0.0, 1.0);
+    }
     void main(){
       if (uModo == 0) {            // empacotado: cor à esquerda, máscara à direita (meia resolução)
         vec2 cuv = vec2(min(vUv.x * 0.6666667, 0.6666667 - uTexel.x * 1.5), vUv.y);
         vec2 muv = vec2(clamp(0.6666667 + vUv.x * 0.3333333, 0.6666667 + uTexel.x * 2.0, 1.0 - uTexel.x), min(vUv.y * 0.5, 0.5 - uTexel.y * 2.0));
         float a = smoothstep(uBorda.x, uBorda.y, texture2D(uTex, muv).g);
-        gl_FragColor = vec4(texture2D(uTex, cuv).rgb * a, a);
+        gl_FragColor = vec4(tratar(cuv, 0.6666667 - uTexel.x * 1.5) * a, a);
       } else if (uModo == 2) {     // pano verde
         vec3 c = texture2D(uTex, vUv).rgb; float m = max(c.r, c.b);
         float a = 1.0 - smoothstep(uBorda.x * 0.5, uBorda.y * 0.5, c.g - m);
-        c.g = min(c.g, m + 0.03);
-        gl_FragColor = vec4(c * a, a);
+        vec3 t = tratar(vUv, 1.0); t.g = min(t.g, max(t.r, t.b) + 0.03);
+        gl_FragColor = vec4(t * a, a);
       } else {                     // sem recorte
-        gl_FragColor = vec4(texture2D(uTex, vUv).rgb, 1.0);
+        gl_FragColor = vec4(tratar(vUv, 1.0), 1.0);
       }
     }`;
   const comp = (tipo, src) => { const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
@@ -200,7 +223,7 @@ function iniciarGL() {
   const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
   const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  for (const n of ['uRet', 'uPalco', 'uTex', 'uModo', 'uBorda', 'uTexel']) uni[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['uRet', 'uPalco', 'uTex', 'uModo', 'uBorda', 'uTexel', 'uAj']) uni[n] = gl.getUniformLocation(prog, n);
   textura = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, textura);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -292,6 +315,8 @@ function desenhar() {
   gl.uniform1i(uni.uModo, modoShader);
   gl.uniform2f(uni.uBorda, 0.5 - E.camera.borda, 0.5 + E.camera.borda);
   gl.uniform2f(uni.uTexel, 1 / Math.max(1, fonteW), 1 / Math.max(1, fonteH));
+  const cm = E.camera;
+  gl.uniform4f(uni.uAj, limitar(+cm.nitidez || 0, 0, 1), limitar(+cm.brilho || 0, -0.3, 0.3), limitar(+cm.contraste || 1, 0.6, 1.6), limitar(cm.saturacao === 0 ? 0 : +cm.saturacao || 1, 0, 2));
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 
@@ -328,7 +353,8 @@ const NOMES = { iphone: 'no iPhone', notebook: 'no notebook', verde: 'pano verde
 function avisarPainel() {
   if (!canal || PREVIA) return;
   canal.enviar({ t: 'status', de: 'programa', video: estadoVideo, fpsPagina: ultimoFps.pagina, fpsVideo: ultimoFps.video,
-    iphone: estCamera ? { fps: estCamera.fps, ms: estCamera.ms, motor: estCamera.motor, recorte: estCamera.recorte } : null, versao: CFG.versao });
+    iphone: estCamera ? { fps: estCamera.fps, ms: estCamera.ms, motor: estCamera.motor, recorte: estCamera.recorte, w: estCamera.w, h: estCamera.h } : null, versao: CFG.versao,
+    musica: tocador ? { estado: tocador.estado, faixa: tocador.faixa } : null });
 }
 function porSegundo(seg) {
   const fpsPagina = Math.round(quadrosPagina / seg), fpsVideo = Math.round(quadrosVideo / seg), pior = Math.round(piorQuadro);
@@ -379,6 +405,7 @@ function concluirMedicao() {
 
 // ---------------- Conexões ----------------
 function pedirFormato() { if (conexao) conexao.enviar({ t: 'modo', v: E.camera.recorte === 'iphone' ? 'empacotado' : 'bruto' }); }
+function pedirQualidade() { if (conexao) conexao.enviar({ t: 'qualidade', v: E.camera.qualidade === 'alta' ? 'alta' : 'padrao' }); }
 function conectarCamera() {
   conexao = conectarComoPrograma({
     sala,
@@ -389,7 +416,7 @@ function conectarCamera() {
         $('espera').classList.toggle('oculto', v === 'connected');
         if (v === 'connected' && SEG_MEDIR && !medicao && !textoResultado) setTimeout(() => iniciarMedicao(SEG_MEDIR), 6000);
         desenharEstado(); avisarPainel();
-      } else if (qual === 'dados' && v === 'aberto') pedirFormato();
+      } else if (qual === 'dados' && v === 'aberto') { pedirFormato(); pedirQualidade(); }
       else if (qual === 'sinal') {
         if (v === 'aberto') { if (tipoDeSinal() !== 'local') $('avisoSinal').textContent = ''; }
         else { estadoVideo = 'sem sinalização (' + v + ')'; $('avisoSinal').textContent = 'Sem conexão com o canal de sinalização (' + v.replace('fechado:', '') + '). Confira a internet deste computador.'; }
@@ -416,6 +443,7 @@ if (sala) {
     if (m.t === 'estado' && m.e) receberEstado(m.e);
     else if (m.t === 'ping') avisarPainel();
     else if (m.t === 'som') { vid.muted = !m.v; vid.play().catch(() => {}); }
+    else if (m.t === 'vinheta' && tocador) tocador.vinheta(m.id);
     else if (m.t === 'medir' && !PREVIA) iniciarMedicao(limitar(+m.s || 60, 5, 600));
   }, (st) => { if (st === 'aberto') buscarEstado(); });
   if (!PREVIA) {

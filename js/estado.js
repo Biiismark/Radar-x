@@ -9,7 +9,7 @@ export const LOCAL = params.get('sinal') === 'local' || !(CFG.supabaseUrl && CFG
 export const MIDIAS = ['fundo', 'tweet_imagem', 'tweet_avatar', 'noticia_imagem', 'marca'];
 
 export const PADRAO = {
-  v: 4,
+  v: 5,
   quadro: 'tweet',
   estilo: { cabecalho: 'esq', enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo', marca: 'simples', marcaTam: 1 },
   mostra: { cabecalho: true, aovivo: false, espectadores: false, enquete: false, assuntos: false, tweet: true, tarja: true, ticker: true, rodape: true, noticia: false },
@@ -31,7 +31,7 @@ export const PADRAO = {
     qualidade: 'padrao', nitidez: 0.3, brilho: 0, contraste: 1.04, saturacao: 1.08 },
   musica: { faixa: 'plantao', tocando: false, volume: 0.35, suave: true, vinheta: 0.8, aqui: false },
   // margens de segurança: o aplicativo do TikTok cobre o alto e o pé da tela com os botões dele
-  tela: { topo: 290, base: 150, lat: 28 },
+  tela: { topo: 30, base: 150, lat: 28 },
   midias: { fundo: 0, tweet_imagem: 0, tweet_avatar: 0, noticia_imagem: 0, marca: 0 },
   medidor: false,
 };
@@ -58,10 +58,11 @@ function fundir(base, extra) {
 // Completa um estado vindo do banco com os campos padrão que faltarem.
 export function completar(e) {
   const r = fundir(clonar(PADRAO), e && typeof e === 'object' ? e : {});
+  if (e && e.v && e.v < 5) { r.tela.topo = PADRAO.tela.topo; if (e.v >= 4) r.v = 5; }   // logo e nome de volta ao alto da tela
   if (e && e.v && e.v < 4) {      // salas antigas: cabeçalho no formato do PDF (nome em duas linhas)
     if (e.v < 3) { r.mostra.aovivo = false; r.mostra.enquete = false; r.nome = { ...PADRAO.nome }; }
     if (r.nome.l1 === 'Radar' && r.nome.l2 === 'X') { r.nome.l1 = PADRAO.nome.l1; r.nome.l2 = PADRAO.nome.l2; }
-    r.v = 4; r.estilo.cabecalho = 'esq';
+    r.v = 5; r.estilo.cabecalho = 'esq';
   }
   return r;
 }

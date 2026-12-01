@@ -75,7 +75,7 @@ function desenharEstado() {
   G.style.transformOrigin = '0 0'; G.style.transform = `translateX(${lat}px) scale(${fator})`;
   G.className = [`cab-${e.estilo.cabecalho}`, `enq-${e.estilo.enquete}`, `tw-${e.estilo.tweet}`, `tj-${e.estilo.tarja}`, `rod-${e.estilo.rodape}`,
     m.tarja ? '' : 'sem-tarja', m.rodape ? '' : 'sem-rodape', m.noticia && m.rodape ? 'com-noticia' : '', baixo ? '' : 'sem-base',
-    imgTweet ? 'com-imagem' : '', imgTweet && imgForma === 'retrato' ? 'img-retrato' : '', `mc-${tipoMarca}`, String(e.nome.sub || '').trim() ? '' : 'sem-sub',
+    m.autor === false ? 'tw-anonimo' : '', imgTweet ? 'com-imagem' : '', imgTweet && imgForma === 'retrato' ? 'img-retrato' : '', `mc-${tipoMarca}`, String(e.nome.sub || '').trim() ? '' : 'sem-sub',
     m.aovivo || (m.espectadores && String(e.publico || '').trim()) ? '' : 'sem-selos'].filter(Boolean).join(' ');
   G.querySelectorAll('[data-el]').forEach((el) => {
     const mostrar = !!m[el.dataset.el] && !(el.dataset.el === 'espectadores' && !String(e.publico || '').trim()) && !(el.dataset.el === 'assuntos' && !e.assuntos.itens.length);

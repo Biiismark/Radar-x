@@ -48,6 +48,7 @@ function preencher() {
   desenharOpcoes();
 }
 function avisoMarca() {
+  $('tdTirar').hidden = !E.mostra.assuntos;
   $('marcaMsg').textContent = E.midias.marca ? (E.estilo.marca === 'png' ? 'Sua logo está na tela.' : 'Sua logo está guardada. Escolha “Minha logo” para usar.') : (E.estilo.marca === 'png' ? 'Nenhum PNG enviado ainda: a tela mostra o radar simples.' : '');
 }
 
@@ -233,6 +234,7 @@ function ligarTendencias() {
     const b = ev.target.closest('[data-tarja]'); if (!b) return;
     E.tarja.titulo = dados.atual.itens[+b.dataset.tarja].nome; E.mostra.tarja = true; preencher(); mudou();
   });
+  $('tdTirar').onclick = () => { E.mostra.assuntos = false; preencher(); mudou(); };
   $('qAssuntos').onclick = () => {
     if (!E.assuntos.itens.length) { $('tdMsg').textContent = 'Toque em ATUALIZAR AGORA e depois em “Mostrar os marcados na tela”.'; return; }
     E.mostra.assuntos = !E.mostra.assuntos; preencher(); mudou();

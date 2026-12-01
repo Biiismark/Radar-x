@@ -35,18 +35,35 @@ function caber(el, max, min) {            // reduz a letra até o texto caber na
   while (el.scrollWidth > larg + 1 && px > min) { px -= 1; el.style.fontSize = px + 'px'; }
 }
 let tickerAtual = '', enqueteAtual = '';
+// Foto do tweet: mostra a imagem inteira. Deitada ocupa a largura do cartão; em pé vai ao lado do texto.
+let imgForma = '', imgRuim = '';
+function ajustarImagem() {
+  const im = $('twImagem'); if (!im.naturalWidth || !im.getAttribute('src')) return;
+  const retrato = im.naturalHeight > im.naturalWidth * 1.15, forma = retrato ? 'retrato' : 'paisagem';
+  if (forma !== imgForma) { imgForma = forma; desenharEstado(); return; }
+  const corpo = im.parentElement, cs = getComputedStyle(corpo);
+  const larg = corpo.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const folga = E.mostra.tarja ? 0 : 150;                       // sem a tarja sobra altura para uma foto maior
+  const maxL = retrato ? Math.min(340, larg * 0.46) : larg, maxA = (retrato ? 400 : 345) + folga;
+  const s = Math.min(maxL / im.naturalWidth, maxA / im.naturalHeight);
+  const w = Math.round(im.naturalWidth * s) + 'px', h = Math.round(im.naturalHeight * s) + 'px';
+  if (im.style.width !== w || im.style.height !== h) { im.style.width = w; im.style.height = h; sujo = true; }
+}
+$('twImagem').addEventListener('load', ajustarImagem);
+$('twImagem').addEventListener('error', () => { imgRuim = $('twImagem').getAttribute('src') || ''; desenharEstado(); });
 function iniciais(nome) { return String(nome || '?').trim().split(/\s+/).slice(0, 2).map((p) => p[0] || '').join('').toUpperCase(); }
 
 function desenharEstado() {
   const e = E, m = e.mostra;
   const baixo = m.tweet || m.tarja || m.ticker || m.rodape;
-  const imgTweet = e.tweet.imagemUrl || midiaUrl.tweet_imagem || '', avTweet = e.tweet.avatarUrl || midiaUrl.tweet_avatar || '';
+  let imgTweet = e.tweet.imagemUrl || midiaUrl.tweet_imagem || ''; if (imgTweet && imgTweet === imgRuim) imgTweet = '';   // foto que não abriu: cartão sem foto
+  const avTweet = e.tweet.avatarUrl || midiaUrl.tweet_avatar || '';
   const pedida = ['simples', 'animado', 'png', 'nenhuma'].includes(e.estilo.marca) ? e.estilo.marca : 'simples';
   const tipoMarca = pedida === 'png' && !midiaUrl.marca ? 'simples' : pedida;   // PNG ainda não enviado: mostra o radar simples
   G.style.setProperty('--mt', limitar(+e.estilo.marcaTam || 1, 0.7, 1.4));
   G.className = [`cab-${e.estilo.cabecalho}`, `enq-${e.estilo.enquete}`, `tw-${e.estilo.tweet}`, `tj-${e.estilo.tarja}`, `rod-${e.estilo.rodape}`,
     m.tarja ? '' : 'sem-tarja', m.rodape ? '' : 'sem-rodape', m.noticia && m.rodape ? 'com-noticia' : '', baixo ? '' : 'sem-base',
-    imgTweet ? 'com-imagem' : '', `mc-${tipoMarca}`, String(e.nome.sub || '').trim() ? '' : 'sem-sub',
+    imgTweet ? 'com-imagem' : '', imgTweet && imgForma === 'retrato' ? 'img-retrato' : '', `mc-${tipoMarca}`, String(e.nome.sub || '').trim() ? '' : 'sem-sub',
     m.aovivo || (m.espectadores && String(e.publico || '').trim()) ? '' : 'sem-selos'].filter(Boolean).join(' ');
   G.querySelectorAll('[data-el]').forEach((el) => {
     const mostrar = !!m[el.dataset.el] && !(el.dataset.el === 'espectadores' && !String(e.publico || '').trim()) && !(el.dataset.el === 'assuntos' && !e.assuntos.itens.length);
@@ -86,9 +103,10 @@ function desenharEstado() {
   $('twSelo').style.display = t.verificado ? '' : 'none';
   texto('twTexto', t.texto); texto('twRespostas', t.respostas); texto('twReposts', t.reposts); texto('twCurtidas', t.curtidas);
   const im = $('twImagem');
-  if ((im.getAttribute('src') || '') !== imgTweet) { if (imgTweet) im.src = imgTweet; else im.removeAttribute('src'); }
+  if ((im.getAttribute('src') || '') !== imgTweet) { imgForma = ''; im.style.width = im.style.height = ''; G.classList.remove('img-retrato'); if (imgTweet) im.src = imgTweet; else im.removeAttribute('src'); }
   const n = String(t.texto || '').length, menos = imgTweet ? 3 : 0;
   $('twTexto').style.fontSize = ((n <= 120 ? 33 : n <= 190 ? 29.5 : n <= 250 ? 26.5 : 24) - menos) + 'px';
+  if (imgTweet) ajustarImagem();
   const av = $('twAvatar');
   av.style.backgroundImage = avTweet ? `url("${avTweet}")` : '';
   texto('twAvatar', avTweet ? '' : iniciais(t.nome));

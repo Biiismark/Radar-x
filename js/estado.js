@@ -11,7 +11,7 @@ export const MIDIAS = ['fundo', 'tweet_imagem', 'tweet_avatar', 'noticia_imagem'
 export const PADRAO = {
   v: 4,
   quadro: 'tweet',
-  estilo: { cabecalho: 'esq', enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo' },
+  estilo: { cabecalho: 'esq', enquete: 'escura', tweet: 'coluna', tarja: 'caixa', rodape: 'globo', marca: 'simples', marcaTam: 1 },
   mostra: { cabecalho: true, aovivo: false, espectadores: false, enquete: false, assuntos: false, tweet: true, tarja: true, ticker: true, rodape: true, noticia: false },
   nome: { l1: 'Nome do', l2: 'Programa', lema: 'O assunto do momento, no momento', sub: '' },
   publico: '',

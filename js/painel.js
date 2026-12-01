@@ -44,12 +44,17 @@ function preencher() {
   for (const [id, chave, nome] of [['qEnquete', 'enquete', 'Enquete'], ['qTweet', 'tweet', 'Tweet'], ['qAssuntos', 'assuntos', 'Assuntos']]) {
     $(id).textContent = E.mostra[chave] ? `${nome} no ar — tirar` : `Mostrar ${nome.toLowerCase()}`; $(id).classList.toggle('noar', !!E.mostra[chave]);
   }
+  avisoMarca();
   desenharOpcoes();
+}
+function avisoMarca() {
+  $('marcaMsg').textContent = E.midias.marca ? (E.estilo.marca === 'png' ? 'Sua logo está na tela.' : 'Sua logo está guardada. Escolha “Minha logo” para usar.') : (E.estilo.marca === 'png' ? 'Nenhum PNG enviado ainda: a tela mostra o radar simples.' : '');
 }
 
 // ---------------- Enviar e salvar ----------------
 let tEnvio = 0, tSalvar = 0, salvando = false, pendente = false;
 function mudou() {
+  avisoMarca();
   for (const [id, chave, nome] of [['qEnquete', 'enquete', 'Enquete'], ['qTweet', 'tweet', 'Tweet'], ['qAssuntos', 'assuntos', 'Assuntos']]) { $(id).textContent = E.mostra[chave] ? `${nome} no ar — tirar` : `Mostrar ${nome.toLowerCase()}`; $(id).classList.toggle('noar', !!E.mostra[chave]); }
   clearTimeout(tEnvio); tEnvio = setTimeout(() => canal && canal.enviar({ t: 'estado', e: E }), 70);
   clearTimeout(tSalvar); tSalvar = setTimeout(salvarJa, 700);
@@ -118,7 +123,8 @@ function ligarMidias() {
         const dados = await reduzirImagem(f, +el.dataset.w, +el.dataset.h, el.dataset.cobrir === '1', 0.85, png ? 'image/png' : 'image/jpeg');
         await gravarMidia(chavePainel, nome, dados);
         if (nome === 'tweet_imagem') E.tweet.imagemUrl = ''; if (nome === 'tweet_avatar') E.tweet.avatarUrl = '';
-        E.midias[nome] = Date.now(); mudou();
+        if (nome === 'marca') E.estilo.marca = 'png';          // logo enviada já entra no ar
+        E.midias[nome] = Date.now(); preencher(); mudou();
       } catch (e) { chip('cSalvo', 'Imagem não enviada: ' + String(e.message || e).slice(0, 40), 'ruim'); }
       el.value = '';
     };
@@ -127,7 +133,7 @@ function ligarMidias() {
     b.onclick = async () => {
       const nome = b.dataset.rm;
       if (nome === 'tweet_imagem') E.tweet.imagemUrl = ''; if (nome === 'tweet_avatar') E.tweet.avatarUrl = '';
-      try { await gravarMidia(chavePainel, nome, ''); E.midias[nome] = 0; mudou(); }
+      try { await gravarMidia(chavePainel, nome, ''); E.midias[nome] = 0; if (nome === 'marca' && E.estilo.marca === 'png') E.estilo.marca = 'simples'; preencher(); mudou(); }
       catch (e) { chip('cSalvo', 'Não removeu: ' + String(e.message || e).slice(0, 40), 'ruim'); }
     };
   });

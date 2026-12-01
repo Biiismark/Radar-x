@@ -41,9 +41,12 @@ function desenharEstado() {
   const e = E, m = e.mostra;
   const baixo = m.tweet || m.tarja || m.ticker || m.rodape;
   const imgTweet = e.tweet.imagemUrl || midiaUrl.tweet_imagem || '', avTweet = e.tweet.avatarUrl || midiaUrl.tweet_avatar || '';
+  const pedida = ['simples', 'animado', 'png', 'nenhuma'].includes(e.estilo.marca) ? e.estilo.marca : 'simples';
+  const tipoMarca = pedida === 'png' && !midiaUrl.marca ? 'simples' : pedida;   // PNG ainda não enviado: mostra o radar simples
+  G.style.setProperty('--mt', limitar(+e.estilo.marcaTam || 1, 0.7, 1.4));
   G.className = [`cab-${e.estilo.cabecalho}`, `enq-${e.estilo.enquete}`, `tw-${e.estilo.tweet}`, `tj-${e.estilo.tarja}`, `rod-${e.estilo.rodape}`,
     m.tarja ? '' : 'sem-tarja', m.rodape ? '' : 'sem-rodape', m.noticia && m.rodape ? 'com-noticia' : '', baixo ? '' : 'sem-base',
-    imgTweet ? 'com-imagem' : '', midiaUrl.marca ? 'tem-marca' : '', String(e.nome.sub || '').trim() ? '' : 'sem-sub',
+    imgTweet ? 'com-imagem' : '', `mc-${tipoMarca}`, String(e.nome.sub || '').trim() ? '' : 'sem-sub',
     m.aovivo || (m.espectadores && String(e.publico || '').trim()) ? '' : 'sem-selos'].filter(Boolean).join(' ');
   G.querySelectorAll('[data-el]').forEach((el) => {
     const mostrar = !!m[el.dataset.el] && !(el.dataset.el === 'espectadores' && !String(e.publico || '').trim()) && !(el.dataset.el === 'assuntos' && !e.assuntos.itens.length);

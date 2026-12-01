@@ -207,9 +207,8 @@ body.previa { background: transparent; }
 .post-numeros svg { width: 34px; height: 34px; }
 /* tweet em faixa "Minuto" (referência 5) */
 /* tweet sem mostrar quem publicou */
-#graficos.tw-anonimo .post-avatar, #graficos.tw-anonimo .post-autor { display: none; }
-#graficos.tw-anonimo .post-corpo { padding-left: 36px; padding-top: 22px; }
-#graficos.tw-anonimo .post-texto { margin-top: 0; }
+/* o cartão mantém exatamente o mesmo tamanho e a mesma posição do texto: só o nome, o usuário e a foto ficam invisíveis */
+#graficos.tw-anonimo .post-avatar, #graficos.tw-anonimo .post-autor { visibility: hidden; }
 .tw-minuto .aba-tweet, .tw-minuto .post-lado { display: none; }
 .tw-minuto .faixa-minuto { display: flex; }
 .tw-minuto .cartao-post { margin-top: 0; border-radius: 0 0 18px 18px; }

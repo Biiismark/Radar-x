@@ -103,6 +103,7 @@
         <label>Volume da música: <b id="muVolTxt"></b><input type="range" id="muVol" min="0" max="100" step="1"></label>
         <div class="fila"><button class="sec mini" data-vol="0">Mudo</button><button class="sec mini" data-vol="15">Fundo de fala</button><button class="sec mini" data-vol="35">Médio</button><button class="sec mini" data-vol="70">Alto</button><button class="sec mini" id="muMenos">− 5</button><button class="sec mini" id="muMais">+ 5</button></div>
         <label class="linha"><input type="checkbox" data-c="musica.suave"> Entrar, sair e trocar de faixa suavemente</label>
+        <label class="linha"><input type="checkbox" data-c="musica.aqui"> Tocar a música da live por este painel (use se o LIVE Studio não captar o som do “Link”)</label>
         <label style="margin-top:14px">Faixas (20) — “Ouvir” toca só neste aparelho; “No ar” toca na live</label>
         <div id="muLista"></div>
         <label style="margin-top:14px">Vinhetas (toques curtos, tocam por cima da música)</label>
@@ -121,6 +122,13 @@
           <div class="grade"><label style="margin:0">Título do quadro<input type="text" data-c="assuntos.titulo" maxlength="26"></label><label style="margin:0">Altura na tela<input type="range" data-c="assuntos.y" min="180" max="1200" step="10"></label></div>
           <p class="nota">▲ subiu, ▼ caiu, NOVO entrou no ranking. Sair do Top 50 só quer dizer que o assunto não apareceu nesta fotografia, não que sumiu do X. “ver no X” abre a busca para você escolher um tweet e copiar o link.</p>
         </div>
+      </div></details>
+
+      <details open><summary>Encaixe na tela do TikTok</summary><div class="dentro">
+        <label>Margem de cima (o TikTok cobre o alto com nome e ranking)<input type="range" data-c="tela.topo" min="0" max="500" step="5"></label>
+        <label>Margem de baixo (botões do TikTok)<input type="range" data-c="tela.base" min="0" max="400" step="5"></label>
+        <label>Margem dos lados<input type="range" data-c="tela.lat" min="0" max="120" step="2"></label>
+        <p class="nota">A tela agora se adapta ao formato da fonte “Link”. No LIVE Studio, deixe a fonte “Link” do tamanho exato da área do celular (sem as faixas de 117 px em cima e embaixo) e ajuste as margens até nada ficar atrás dos botões do TikTok.</p>
       </div></details>
 
       <details open><summary>Elementos na tela</summary><div class="dentro"><div class="grade">

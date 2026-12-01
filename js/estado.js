@@ -29,7 +29,9 @@ export const PADRAO = {
   noticia: { rotulo: 'Destaque do Momento', titulo: 'Exemplo de notícia em destaque para o quadro de abertura', fonte: 'Fonte: exemplo' },
   camera: { recorte: 'iphone', borda: 0.22, auto: true, travado: false, tamanho: 0.9, topo: 0.085, horiz: 0,
     qualidade: 'padrao', nitidez: 0.3, brilho: 0, contraste: 1.04, saturacao: 1.08 },
-  musica: { faixa: 'plantao', tocando: false, volume: 0.35, suave: true, vinheta: 0.8 },
+  musica: { faixa: 'plantao', tocando: false, volume: 0.35, suave: true, vinheta: 0.8, aqui: false },
+  // margens de segurança: o aplicativo do TikTok cobre o alto e o pé da tela com os botões dele
+  tela: { topo: 290, base: 150, lat: 28 },
   midias: { fundo: 0, tweet_imagem: 0, tweet_avatar: 0, noticia_imagem: 0, marca: 0 },
   medidor: false,
 };

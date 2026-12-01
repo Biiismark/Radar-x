@@ -8,7 +8,7 @@ import { PADRAO, completar, clonar, lerEstado, lerMidia, porcentagens, tempoRela
 const CFG = window.RADARX || {};
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const LARG = 1080, ALT = 1920;
+const LARG = 1080; let ALT = 1920;   // a altura acompanha o formato da janela (9:16 até telas mais compridas)
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
 const PREVIA = params.get('previa') === '1';        // miniatura dentro do painel: sem câmera
 const nMedir = +params.get('medir') || 0;
@@ -21,6 +21,13 @@ if (PREVIA) document.body.classList.add('previa');
 // ---------------- Palco: escala para caber na janela ----------------
 const palco = $('palco');
 function escalar() {
+  const nova = PREVIA ? 1920 : Math.round(limitar(LARG * innerHeight / Math.max(1, innerWidth), 1920, 2400) / 2) * 2;
+  if (nova !== ALT || !palco.style.height) {
+    ALT = nova; palco.style.height = ALT + 'px';
+    const t = $('pessoa'); t.height = ALT; t.style.height = ALT + 'px';
+    if (typeof gl !== 'undefined' && gl && prog) { gl.viewport(0, 0, LARG, ALT); gl.uniform2f(uni.uPalco, LARG, ALT); }
+    if (typeof sujo !== 'undefined') { sujo = true; desenharEstado(); }
+  }
   const s = Math.min(innerWidth / LARG, innerHeight / ALT);
   palco.style.transform = `translate(${(innerWidth - LARG * s) / 2}px, ${(innerHeight - ALT * s) / 2}px) scale(${s})`;
 }
@@ -62,6 +69,10 @@ function desenharEstado() {
   const pedida = ['simples', 'animado', 'png', 'nenhuma'].includes(e.estilo.marca) ? e.estilo.marca : 'simples';
   const tipoMarca = pedida === 'png' && !midiaUrl.marca ? 'simples' : pedida;   // PNG ainda não enviado: mostra o radar simples
   G.style.setProperty('--mt', limitar(+e.estilo.marcaTam || 1, 0.7, 1.4));
+  // margens de segurança: os gráficos encolhem um pouco e ficam dentro da área que o TikTok não cobre
+  const tl = e.tela, lat = limitar(+tl.lat || 0, 0, 120), topo = limitar(+tl.topo || 0, 0, 500), base = limitar(+tl.base || 0, 0, 400), fator = (LARG - 2 * lat) / LARG;
+  G.style.top = topo + 'px'; G.style.bottom = 'auto'; G.style.height = Math.round((ALT - topo - base) / fator) + 'px';
+  G.style.transformOrigin = '0 0'; G.style.transform = `translateX(${lat}px) scale(${fator})`;
   G.className = [`cab-${e.estilo.cabecalho}`, `enq-${e.estilo.enquete}`, `tw-${e.estilo.tweet}`, `tj-${e.estilo.tarja}`, `rod-${e.estilo.rodape}`,
     m.tarja ? '' : 'sem-tarja', m.rodape ? '' : 'sem-rodape', m.noticia && m.rodape ? 'com-noticia' : '', baixo ? '' : 'sem-base',
     imgTweet ? 'com-imagem' : '', imgTweet && imgForma === 'retrato' ? 'img-retrato' : '', `mc-${tipoMarca}`, String(e.nome.sub || '').trim() ? '' : 'sem-sub',
@@ -160,7 +171,7 @@ function sincronizarMusica() {
   if (!tocador) return;
   const mu = E.musica;
   tocador.volume(mu.volume); tocador.volumeVinheta(mu.vinheta);
-  if (mu.tocando) tocador.tocar(mu.faixa, mu.suave !== false);
+  if (mu.tocando && !mu.aqui) tocador.tocar(mu.faixa, mu.suave !== false);
   else if (tocador.estado !== 'parada') tocador.parar(mu.suave !== false);
 }
 function receberEstado(novo) {
@@ -286,15 +297,15 @@ function calcularAlvo() {
     const bw = Math.max(0.15, caixa.x1 - caixa.x0);
     let w = limitar(c.tamanho * LARG / bw, LARG * 0.6, LARG * 2.6);
     let h = w * proporcao;
-    const yTopo = c.topo * ALT;
+    const yTopo = c.topo * 1920 + limitar(+E.tela.topo || 0, 0, 500) * 0.85;
     const m = E.mostra;                             // a base da imagem tem de ficar atrás dos gráficos (ou no fim da tela)
-    const fundoMin = (m.tweet || m.tarja || m.ticker || m.rodape ? 0.62 : 1) * ALT;
+    const fundoMin = m.tweet || m.tarja || m.ticker || m.rodape ? ALT - limitar(+E.tela.base || 0, 0, 400) - 730 : ALT;
     if (yTopo - caixa.y0 * h + h < fundoMin) { h = (fundoMin - yTopo) / (1 - caixa.y0); w = h / proporcao; }
     return { w, h, x: LARG / 2 + c.horiz * LARG - ((caixa.x0 + caixa.x1) / 2) * w, y: yTopo - caixa.y0 * h };
   }
   // Manual: "tamanho" vira zoom do quadro inteiro; 0,9 = quadro cheio na largura.
   const w = LARG * (c.tamanho / 0.9), h = w * proporcao;
-  return { w, h, x: (LARG - w) / 2 + c.horiz * LARG, y: (c.topo - 0.085) * ALT };
+  return { w, h, x: (LARG - w) / 2 + c.horiz * LARG, y: (c.topo - 0.085) * 1920 + limitar(+E.tela.topo || 0, 0, 500) * 0.85 };
 }
 function atualizarEnquadramento(dt) {
   if (!E.camera.travado) {
@@ -443,7 +454,7 @@ if (sala) {
     if (m.t === 'estado' && m.e) receberEstado(m.e);
     else if (m.t === 'ping') avisarPainel();
     else if (m.t === 'som') { vid.muted = !m.v; vid.play().catch(() => {}); }
-    else if (m.t === 'vinheta' && tocador) tocador.vinheta(m.id);
+    else if (m.t === 'vinheta' && tocador && !E.musica.aqui) tocador.vinheta(m.id);
     else if (m.t === 'medir' && !PREVIA) iniciarMedicao(limitar(+m.s || 60, 5, 600));
   }, (st) => { if (st === 'aberto') buscarEstado(); });
   if (!PREVIA) {

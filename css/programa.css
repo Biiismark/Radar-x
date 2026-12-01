@@ -23,8 +23,8 @@ body.previa { background: transparent; }
 #moldura { position: fixed; inset: 0; overflow: hidden; }
 #palco { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; background: var(--marinho); }
 #fundo { position: absolute; inset: 0; background: var(--marinho) url("../img/estudio.svg") center / cover no-repeat; }
-#pessoa { position: absolute; inset: 0; width: 1080px; height: 1920px; }
-#graficos { position: absolute; inset: 0; }
+#pessoa { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+#graficos { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
 #graficos svg { display: block; }
 .oculto { display: none !important; }
 #graficos [data-el] { animation: entrar .4s ease both; }
@@ -49,13 +49,14 @@ body.previa { background: transparent; }
 .sem-sub .cab-sub, .sem-sub .cab-pil { display: none !important; }
 .sem-selos .cab-divisor { display: none !important; }
 
-.sombra-base { position: absolute; left: 0; right: 0; bottom: 0; height: 740px;
+.sombra-base { position: absolute; left: -140px; right: -140px; bottom: -460px; height: 1200px;
   background: linear-gradient(180deg, rgba(1,13,56,0) 0, rgba(1,13,56,.82) 190px, rgba(1,13,56,.96) 330px, #010d38 100%); }
 .sem-base .sombra-base { display: none; }
 
 /* ================= Cabeçalho ================= */
-.g-cabecalho { position: absolute; left: 0; top: 0; width: 1080px; height: 250px;
-  background: linear-gradient(180deg, rgba(1,13,56,.72) 0, rgba(1,13,56,.36) 55%, rgba(1,13,56,0) 100%); }
+.g-cabecalho { position: absolute; left: 0; top: 0; width: 1080px; height: 250px; }
+.g-cabecalho::after { content: ""; position: absolute; left: -140px; right: -140px; top: -520px; bottom: 0; z-index: -1;
+  background: linear-gradient(180deg, rgba(1,13,56,.72) 0, rgba(1,13,56,.72) 520px, rgba(1,13,56,.36) 660px, rgba(1,13,56,0) 100%); }
 .cab-bloco { position: absolute; display: grid; grid-template-columns: auto auto; column-gap: 24px; align-items: center; }
 .cab-bloco .cab-marca { grid-row: 1 / span 2; width: calc(98px * var(--mt, 1)); height: calc(98px * var(--mt, 1)); color: #fff; }
 .cab-nome { line-height: 1; white-space: nowrap; }

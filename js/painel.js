@@ -56,7 +56,7 @@ function avisoMarca() {
 // ---------------- Enviar e salvar ----------------
 let tEnvio = 0, tSalvar = 0, salvando = false, pendente = false;
 function mudou() {
-  avisoMarca();
+  avisoMarca(); musicaAqui();
   for (const [id, chave, nome] of [['qEnquete', 'enquete', 'Enquete'], ['qTweet', 'tweet', 'Tweet'], ['qAssuntos', 'assuntos', 'Assuntos']]) { $(id).textContent = E.mostra[chave] ? `${nome} no ar — tirar` : `Mostrar ${nome.toLowerCase()}`; $(id).classList.toggle('noar', !!E.mostra[chave]); }
   clearTimeout(tEnvio); tEnvio = setTimeout(() => canal && canal.enviar({ t: 'estado', e: E }), 70);
   clearTimeout(tSalvar); tSalvar = setTimeout(salvarJa, 700);
@@ -256,13 +256,22 @@ function desenharMusica() {
     l.querySelector('[data-ouvir]').textContent = ouvindo === l.dataset.id ? 'Parar' : 'Ouvir';
     l.querySelector('[data-ar]').textContent = mu.tocando && l.dataset.id === mu.faixa ? 'Tirar' : 'No ar';
   });
-  const st = musicaPrograma && musicaPrograma.estado;
+  const st = mu.aqui ? (aquiTocador ? aquiTocador.estado : '') : musicaPrograma && musicaPrograma.estado;
   $('muMsg').textContent = !mu.tocando ? (ouvindo ? 'Ouvindo “' + nomeFaixa(ouvindo) + '” só neste aparelho. Nada disso está na live.' : 'Música parada. Escolha uma faixa e toque em “No ar”.')
-    : st === 'tocando' ? 'No ar: “' + nomeFaixa(mu.faixa) + '” em ' + Math.round(mu.volume * 100) + '%.'
+    : st === 'tocando' ? (mu.aqui ? 'Tocando por este aparelho: “' : 'No ar: “') + nomeFaixa(mu.faixa) + '” em ' + Math.round(mu.volume * 100) + '%.'
     : st === 'preparando' ? 'Preparando “' + nomeFaixa(mu.faixa) + '”…'
     : st === 'bloqueado' ? 'O navegador do programa bloqueou o som. Clique uma vez na tela do programa (ou na fonte “Link”, em Interagir) para liberar.'
     : st === 'erro' ? 'O programa não conseguiu preparar essa faixa. Tente outra.'
     : 'Pedido enviado: aguardando o programa responder.';
+}
+// Saída alternativa: a música da live toca neste aparelho (para o LIVE Studio captar o som do computador).
+let aquiTocador = null;
+function musicaAqui() {
+  const mu = E.musica;
+  if (!mu.aqui) { if (aquiTocador && aquiTocador.estado !== 'parada') aquiTocador.parar(mu.suave !== false); return; }
+  if (!aquiTocador) aquiTocador = new Tocador(() => desenharMusica());
+  aquiTocador.volume(mu.volume); aquiTocador.volumeVinheta(mu.vinheta);
+  if (mu.tocando) aquiTocador.tocar(mu.faixa, mu.suave !== false); else if (aquiTocador.estado !== 'parada') aquiTocador.parar(mu.suave !== false);
 }
 function ligarMusica() {
   $('muLista').innerHTML = FAIXAS.map((f) => `<div class="mu" data-id="${f.id}"><div class="tx"><b>${f.nome}</b><small>${f.clima} · ${f.bpm} bpm</small></div><button class="sec mini" data-ouvir="1">Ouvir</button><button class="mini" data-ar="1">No ar</button></div>`).join('');
@@ -288,6 +297,7 @@ function ligarMusica() {
   $('muVinhetas').onclick = (ev) => {
     const b = ev.target.closest('[data-vin]'); if (!b) return;
     if ($('muVinOuvir').checked) { if (!ouvinte) ouvinte = new Tocador(() => desenharMusica()); ouvinte.volumeVinheta(E.musica.vinheta); ouvinte.vinheta(b.dataset.vin); }
+    else if (E.musica.aqui) { musicaAqui(); if (aquiTocador) aquiTocador.vinheta(b.dataset.vin); }
     else if (canal) canal.enviar({ t: 'vinheta', id: b.dataset.vin });
   };
   $('imgPadrao').onclick = () => { Object.assign(E.camera, { nitidez: 0.3, brilho: 0, contraste: 1.04, saturacao: 1.08 }); preencher(); mudou(); };

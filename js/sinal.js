@@ -126,8 +126,9 @@ export function conectarComoCamera({ sala, obterTrilhas, aoEstado, aoMensagem })
   async function receber(m) {
     if (!m || !m.t) return;
     if (m.t === 'pronto') {
-      const ocupado = pc && (pc.connectionState === 'connected' ||
-        (pc.connectionState !== 'failed' && Date.now() - inicio < 8000));
+      // Não reinicie uma negociação só porque levou mais de 8 s.
+      // Em redes móveis/Wi-Fi com ICE lento, isso derrubava a conexão antes de conectar.
+      const ocupado = pc && !['failed', 'closed'].includes(pc.connectionState);
       if (!ocupado) { try { await iniciar(); } catch (e) { aoEstado('erro', String(e.message || e)); } }
     } else if (m.t === 'resposta' && pc && m.sid === sid) {
       try { await pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }); } catch (e) { aoEstado('erro', String(e.message || e)); }

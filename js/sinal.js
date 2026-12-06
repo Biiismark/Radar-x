@@ -71,6 +71,9 @@ function preferirH264(transceptor) {
 // ----- Lado da CÂMERA: oferece o vídeo quando o programa avisa que está pronto. -----
 export function conectarComoCamera({ sala, obterTrilhas, aoEstado, aoMensagem }) {
   let pc = null, dados = null, sid = null, inicio = 0, senderVideo = null, senderAudio = null;
+  // ICE pode chegar pelo Supabase antes da oferta/resposta. Guardamos candidatos
+  // até existir uma descrição remota, em vez de descartá-los silenciosamente.
+  let candidatosPendentes = [];
   const canal = criarCanal(sala, receber, (e) => aoEstado('sinal', e));
 
   function fecharPc() {
@@ -131,9 +134,14 @@ export function conectarComoCamera({ sala, obterTrilhas, aoEstado, aoMensagem })
       const ocupado = pc && !['failed', 'closed'].includes(pc.connectionState);
       if (!ocupado) { try { await iniciar(); } catch (e) { aoEstado('erro', String(e.message || e)); } }
     } else if (m.t === 'resposta' && pc && m.sid === sid) {
-      try { await pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }); } catch (e) { aoEstado('erro', String(e.message || e)); }
-    } else if (m.t === 'gelo' && m.de === 'programa' && pc && m.sid === sid) {
-      try { await pc.addIceCandidate(m.c); } catch (e) {}
+      try {
+        await pc.setRemoteDescription({ type: 'answer', sdp: m.sdp });
+        const fila = candidatosPendentes.splice(0);
+        for (const c of fila) { try { await pc.addIceCandidate(c); } catch (e) {} }
+      } catch (e) { aoEstado('erro', String(e.message || e)); }
+    } else if (m.t === 'gelo' && m.de === 'programa' && m.sid === sid) {
+      if (!pc || !pc.remoteDescription) candidatosPendentes.push(m.c);
+      else { try { await pc.addIceCandidate(m.c); } catch (e) {} }
     }
   }
 
@@ -154,6 +162,7 @@ export function conectarComoCamera({ sala, obterTrilhas, aoEstado, aoMensagem })
 // ----- Lado do PROGRAMA: avisa que está pronto e responde à oferta da câmera. -----
 export function conectarComoPrograma({ sala, aoFluxo, aoEstado, aoMensagem }) {
   let pc = null, dados = null, sid = null;
+  let candidatosAntesDaOferta = [];
   const canal = criarCanal(sala, receber, (e) => aoEstado('sinal', e));
 
   function fecharPc() {
@@ -187,12 +196,17 @@ export function conectarComoPrograma({ sala, aoFluxo, aoEstado, aoMensagem }) {
       };
       try {
         await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+        const fila = candidatosAntesDaOferta.filter((x) => x.sid === m.sid);
+        candidatosAntesDaOferta = candidatosAntesDaOferta.filter((x) => x.sid !== m.sid);
+        for (const item of fila) { try { await pc.addIceCandidate(item.c); } catch (e) {} }
         const resp = await pc.createAnswer();
         await pc.setLocalDescription(resp);
         canal.enviar({ t: 'resposta', sid: m.sid, sdp: pc.localDescription.sdp });
       } catch (e) { aoEstado('erro', String(e.message || e)); }
-    } else if (m.t === 'gelo' && m.de === 'camera' && pc && m.sid === sid) {
-      try { await pc.addIceCandidate(m.c); } catch (e) {}
+    } else if (m.t === 'gelo' && m.de === 'camera') {
+      if (!pc || !pc.remoteDescription || m.sid !== sid) {
+        if (candidatosAntesDaOferta.length < 100) candidatosAntesDaOferta.push({ sid: m.sid, c: m.c });
+      } else { try { await pc.addIceCandidate(m.c); } catch (e) {} }
     }
   }
 

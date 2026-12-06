@@ -166,7 +166,8 @@ function aplicarMidia(nome) {
   desenharEstado();
 }
 // ---------------- Música e vinhetas (geradas aqui mesmo; o LIVE Studio capta o som desta página) ----------------
-const tocador = PREVIA ? null : new Tocador(() => avisarPainel());
+// A prévia do painel também precisa reproduzir música e vinhetas no computador.
+const tocador = new Tocador(() => { if (!PREVIA) avisarPainel(); });
 function sincronizarMusica() {
   if (!tocador) return;
   const mu = E.musica;

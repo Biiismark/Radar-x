@@ -38,20 +38,47 @@ export function criarCanal(sala, aoReceber, aoMudarEstado) {
     auth: { persistSession: false, autoRefreshToken: false },
     realtime: { params: { eventsPerSecond: 30 } },
   });
-  const canal = cliente.channel(nome, { config: { broadcast: { self: false, ack: false } } });
-  let aberto = false;
+  const canal = cliente.channel(nome, { config: { broadcast: { self: false, ack: true } } });
+  let aberto = false, enviando = false;
   const fila = [];
   canal.on('broadcast', { event: 's' }, (m) => aoReceber(m.payload));
   canal.subscribe((estado) => {
     aberto = estado === 'SUBSCRIBED';
     aoMudarEstado && aoMudarEstado(aberto ? 'aberto' : 'fechado:' + estado);
-    if (aberto) while (fila.length) canal.send({ type: 'broadcast', event: 's', payload: fila.shift() });
+    if (aberto) drenar();
   });
+  // Sinalização WebRTC não pode descartar ofertas, respostas ou candidatos ICE.
+  // Envia em sequência com confirmação do Realtime e conserva mensagens durante reconexões.
+  async function drenar() {
+    if (enviando || !aberto) return;
+    enviando = true;
+    try {
+      while (aberto && fila.length) {
+        const item = fila[0];
+        let status = 'error';
+        try { status = await canal.send({ type: 'broadcast', event: 's', payload: item.msg }); } catch (e) {}
+        if (status === 'ok') fila.shift();
+        else {
+          aberto = false;
+          aoMudarEstado && aoMudarEstado('envio:' + status);
+          break;
+        }
+      }
+    } finally {
+      enviando = false;
+    }
+  }
   return {
     tipo,
     enviar: (m) => {
-      if (aberto) canal.send({ type: 'broadcast', event: 's', payload: m });
-      else if (fila.length < 50) fila.push(m);
+      if (fila.length >= 500) {
+        // Descarta primeiro apenas mensagens de presença; nunca negociações ICE/SDP.
+        const i = fila.findIndex((x) => x.msg.t === 'ola');
+        if (i >= 0) fila.splice(i, 1);
+        else return;
+      }
+      fila.push({ msg: m });
+      drenar();
     },
     fechar: () => cliente.removeChannel(canal),
   };

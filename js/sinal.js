@@ -59,8 +59,8 @@ export function criarCanal(sala, aoReceber, aoMudarEstado) {
         try { status = await canal.send({ type: 'broadcast', event: 's', payload: item.msg }); } catch (e) {}
         if (status === 'ok') fila.shift();
         else {
-          aberto = false;
           aoMudarEstado && aoMudarEstado('envio:' + status);
+          setTimeout(drenar, 750);
           break;
         }
       }

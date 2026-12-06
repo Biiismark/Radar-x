@@ -193,7 +193,8 @@ else if (tipoDeSinal() === 'local') $('avisoSinal').textContent = 'Modo local: a
 
 // ---------------- WebGL: pessoa recortada ----------------
 const tela = $('pessoa');
-const gl = PREVIA ? null : tela.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
+// A prévia embutida também recebe o vídeo da câmera; PREVIA só altera a apresentação visual.
+const gl = tela.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
 let prog = null, uni = {}, textura = null, temQuadro = false;
 function iniciarGL() {
   if (!gl) return false;
@@ -457,11 +458,10 @@ if (sala) {
     else if (m.t === 'vinheta' && tocador && !E.musica.aqui) tocador.vinheta(m.id);
     else if (m.t === 'medir' && !PREVIA) iniciarMedicao(limitar(+m.s || 60, 5, 600));
   }, (st) => { if (st === 'aberto') buscarEstado(); });
-  if (!PREVIA) {
-    try { if (!iniciarGL()) throw new Error('WebGL indisponível'); } catch (e) { $('avisoSinal').textContent = 'Este navegador não iniciou o WebGL: ' + (e.message || e); }
-    agendarQuadro();
-    conectarCamera();
-  }
+  // Tanto a página Programa quanto a prévia do painel recebem a câmera pela mesma sala.
+  try { if (!iniciarGL()) throw new Error('WebGL indisponível'); } catch (e) { $('avisoSinal').textContent = 'Este navegador não iniciou o WebGL: ' + (e.message || e); }
+  agendarQuadro();
+  conectarCamera();
 }
 addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }

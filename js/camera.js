@@ -176,8 +176,10 @@ async function ligar() {
         const m = mapa[v] || [v, '']; por('ePrograma', m[0], m[1]);
       } else if (qual === 'dados' && v === 'aberto') {
         estado.conexao.enviar({ t: 'formato', v: estado.formato });
-      } else if (qual === 'sinal' && v !== 'aberto') por('ePrograma', 'sem canal de sinalização (' + v + ')', 'ruim');
-      else if (qual === 'erro') por('ePrograma', 'erro: ' + v, 'ruim');
+      } else if (qual === 'sinal') {
+        if (v === 'aberto') por('ePrograma', 'canal conectado · aguardando programa', 'espera');
+        else por('ePrograma', 'falha no canal de sinalização (' + v + ')', 'ruim');
+      } else if (qual === 'erro') por('ePrograma', 'erro: ' + v, 'ruim');
     },
     aoMensagem: (m) => { if (m.t === 'modo') aplicarFormato(m.v); else if (m.t === 'qualidade') aplicarQualidade(m.v); },
   });
